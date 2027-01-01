@@ -1,0 +1,211 @@
+TextEditor 3.6 offline kit / Linux x86_64, offscreen Qt
+Windows wheels installation check only (cross-platform pip --target, no Windows executables launched)
+Looking in links: wheels
+Processing ./wheels/PyQt6-6.7.0-1-cp38-abi3-win_amd64.whl (from -r /workspace/scratch/3fcc94db04c5/work/TextEditor-3.6/wheels/runtime.lock (line 1))
+Processing ./wheels/PyQt6_Qt6-6.7.3-py3-none-win_amd64.whl (from -r /workspace/scratch/3fcc94db04c5/work/TextEditor-3.6/wheels/runtime.lock (line 2))
+Processing ./wheels/PyQt6_sip-13.6.0-cp312-cp312-win_amd64.whl (from -r /workspace/scratch/3fcc94db04c5/work/TextEditor-3.6/wheels/runtime.lock (line 3))
+Processing ./wheels/altgraph-0.17.5-py2.py3-none-any.whl (from -r wheels/build.lock (line 2))
+Processing ./wheels/packaging-26.4-py3-none-any.whl (from -r wheels/build.lock (line 3))
+Processing ./wheels/pefile-2024.8.26-py3-none-any.whl (from -r wheels/build.lock (line 4))
+Processing ./wheels/pyinstaller-6.22.3-py3-none-win_amd64.whl (from -r wheels/build.lock (line 5))
+Processing ./wheels/pyinstaller_hooks_contrib-2026.11-py3-none-any.whl (from -r wheels/build.lock (line 6))
+Processing ./wheels/pywin32_ctypes-0.2.3-py3-none-any.whl (from -r wheels/build.lock (line 7))
+Processing ./wheels/setuptools-84.2.1-py3-none-any.whl (from -r wheels/build.lock (line 8))
+Installing collected packages: PyQt6-Qt6, altgraph, setuptools, pywin32-ctypes, PyQt6-sip, pefile, packaging, PyQt6, pyinstaller-hooks-contrib, pyinstaller
+
+Successfully installed PyQt6-6.7.0 PyQt6-Qt6-6.7.3 PyQt6-sip-13.6.0 altgraph-0.17.5 packaging-26.4 pefile-2024.8.26 pyinstaller-6.22.3 pyinstaller-hooks-contrib-2026.11 pywin32-ctypes-0.2.3 setuptools-84.2.1
+
+Linux Python 3.12: main.py --smoke-test passed
+test_all_tabs_navigation (test_36.Release36.test_all_tabs_navigation) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_broken_snapshot_preserved (test_36.Release36.test_broken_snapshot_preserved) ... ok
+test_cancel_close_keeps_snapshot (test_36.Release36.test_cancel_close_keeps_snapshot) ... ok
+test_cancel_close_others (test_36.Release36.test_cancel_close_others) ... ok
+test_cancel_long_search (test_36.Release36.test_cancel_long_search) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_close_button_after_reorder (test_36.Release36.test_close_button_after_reorder) ... ok
+test_disable_recent (test_36.Release36.test_disable_recent) ... ok
+test_drop_files_on_editor (test_36.Release36.test_drop_files_on_editor) ... This plugin does not support propagateSizeHints()
+ok
+test_failed_save_keeps_snapshot (test_36.Release36.test_failed_save_keeps_snapshot) ... ok
+test_fullscreen_escape (test_36.Release36.test_fullscreen_escape) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_go_line_unicode (test_36.Release36.test_go_line_unicode) ... ok
+test_installer_shell_cleanup (test_36.Release36.test_installer_shell_cleanup) ... ok
+test_instance_passes_unicode_path (test_36.Release36.test_instance_passes_unicode_path) ... ok
+test_invalid_preferences (test_36.Release36.test_invalid_preferences) ... ok
+test_killed_process_recovery (test_36.Release36.test_killed_process_recovery) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_languages (test_36.Release36.test_languages) ... ok
+test_matches_and_cleanup (test_36.Release36.test_matches_and_cleanup) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_narrow_search (test_36.Release36.test_narrow_search) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_open_many (test_36.Release36.test_open_many) ... ok
+test_pdf_blocks_open_file (test_36.Release36.test_pdf_blocks_open_file) ... ok
+test_pdf_failure_preserves_original (test_36.Release36.test_pdf_failure_preserves_original) ... ok
+test_pdf_multilingual (test_36.Release36.test_pdf_multilingual) ... ok
+test_preferences_cancel (test_36.Release36.test_preferences_cancel) ... ok
+test_preferences_persist (test_36.Release36.test_preferences_persist) ... ok
+test_preferences_reset (test_36.Release36.test_preferences_reset) ... ok
+test_print_preview (test_36.Release36.test_print_preview) ... This plugin does not support propagateSizeHints()
+ok
+test_recent_limited_and_clear (test_36.Release36.test_recent_limited_and_clear) ... ok
+test_remote_url_ignored (test_36.Release36.test_remote_url_ignored) ... ok
+test_reopen_named_context (test_36.Release36.test_reopen_named_context) ... ok
+test_reopen_untitled (test_36.Release36.test_reopen_untitled) ... ok
+test_replace_many_and_undo (test_36.Release36.test_replace_many_and_undo) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_save_all_cancel (test_36.Release36.test_save_all_cancel) ... ok
+test_save_all_reordered (test_36.Release36.test_save_all_reordered) ... ok
+test_session_cursor (test_36.Release36.test_session_cursor) ... ok
+test_snapshot_after_save (test_36.Release36.test_snapshot_after_save) ... ok
+test_snapshot_disable_and_clear (test_36.Release36.test_snapshot_disable_and_clear) ... ok
+test_system_theme_and_override (test_36.Release36.test_system_theme_and_override) ... ok
+test_undo_removes_snapshot (test_36.Release36.test_undo_removes_snapshot) ... ok
+test_version (test_36.Release36.test_version) ... ok
+test_wheel_zoom (test_36.Release36.test_wheel_zoom) ... ok
+test_all_themes_override_opposite_system_colors (test_appearance.AppearanceTests.test_all_themes_override_opposite_system_colors) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_apply_and_cancel_in_real_dialog (test_appearance.AppearanceTests.test_apply_and_cancel_in_real_dialog) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_font_dialog_russian (test_appearance.AppearanceTests.test_font_dialog_russian) ... ok
+test_font_restore_and_zoom_reset (test_appearance.AppearanceTests.test_font_restore_and_zoom_reset) ... ok
+test_invalid_font_falls_back (test_appearance.AppearanceTests.test_invalid_font_falls_back) ... ok
+test_license_version_and_notice (test_appearance.AppearanceTests.test_license_version_and_notice) ... ok
+test_native_font_matches_preview (test_appearance.AppearanceTests.test_native_font_matches_preview) ... ok
+test_other_dialogs_in_each_theme (test_appearance.AppearanceTests.test_other_dialogs_in_each_theme) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_theme_preserves_font_text_and_undo (test_appearance.AppearanceTests.test_theme_preserves_font_text_and_undo) ... ok
+test_all_files_and_payload (test_installer.InstallerTests.test_all_files_and_payload) ... ok
+test_compiler_explicit_path (test_installer.InstallerTests.test_compiler_explicit_path) ... ok
+test_installer_only_removes_named_files (test_installer.InstallerTests.test_installer_only_removes_named_files) ... ok
+test_linux_offscreen (test_installer.InstallerTests.test_linux_offscreen) ... ok
+test_missing_output_never_publishes_stale_setup (test_installer.InstallerTests.test_missing_output_never_publishes_stale_setup) ... ok
+test_native_guard (test_installer.InstallerTests.test_native_guard) ... ok
+test_reject_bad_tool_package (test_installer.InstallerTests.test_reject_bad_tool_package) ... ok
+test_windows_loads_native_fonts (test_installer.InstallerTests.test_windows_loads_native_fonts) ... ok
+test_wrong_architecture (test_installer.InstallerTests.test_wrong_architecture) ... ok
+test_wrong_embedded_executable (test_installer.InstallerTests.test_wrong_embedded_executable) ... ok
+test_bundled_nsis_never_downloads (test_offline.OfflineKit.test_bundled_nsis_never_downloads) ... ok
+test_launcher_uses_active_environment_first (test_offline.OfflineKit.test_launcher_uses_active_environment_first) ... ok
+test_missing_nsis_without_network (test_offline.OfflineKit.test_missing_nsis_without_network) ... ok
+test_no_network_in_batch_install (test_offline.OfflineKit.test_no_network_in_batch_install) ... ok
+test_offline_wheel_hashes (test_offline.OfflineKit.test_offline_wheel_hashes) ... ok
+test_stale_binary_and_unrelated_files (test_regression.BuildRegression.test_stale_binary_and_unrelated_files) ... ok
+test_version_resource (test_regression.BuildRegression.test_version_resource) ... ok
+test_autosave_interval (test_regression.Regression.test_autosave_interval) ... ok
+test_cursor_move_does_not_rescan (test_regression.Regression.test_cursor_move_does_not_rescan) ... ok
+test_draft_recovery_and_discard (test_regression.Regression.test_draft_recovery_and_discard) ... ok
+test_duplicate_open (test_regression.Regression.test_duplicate_open) ... ok
+test_explicit_save_empty (test_regression.Regression.test_explicit_save_empty) ... ok
+test_external_change (test_regression.Regression.test_external_change) ... ok
+test_failed_flush_preserves_original (test_regression.Regression.test_failed_flush_preserves_original) ... ok
+test_failed_save_as_keeps_tab (test_regression.Regression.test_failed_save_as_keeps_tab) ... ok
+test_keep_latest_backups_and_clear (test_regression.Regression.test_keep_latest_backups_and_clear) ... ok
+test_last_tab_cancellation (test_regression.Regression.test_last_tab_cancellation) ... ok
+test_legacy_unrepresentable (test_regression.Regression.test_legacy_unrepresentable) ... ok
+test_malformed_session (test_regression.Regression.test_malformed_session) ... ok
+test_real_buttons (test_regression.Regression.test_real_buttons) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_real_three_byte_limit (test_regression.Regression.test_real_three_byte_limit) ... ok
+test_replace_empty_or_longer (test_regression.Regression.test_replace_empty_or_longer) ... ok
+test_replace_skips_unrelated_selection (test_regression.Regression.test_replace_skips_unrelated_selection) ... ok
+test_save_as_open_file (test_regression.Regression.test_save_as_open_file) ... ok
+test_session_is_metadata_only (test_regression.Regression.test_session_is_metadata_only) ... ok
+test_short_write_preserves_original (test_regression.Regression.test_short_write_preserves_original) ... ok
+test_shortcuts (test_regression.Regression.test_shortcuts) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_tab_reorder (test_regression.Regression.test_tab_reorder) ... ok
+test_undo_clears_dirty (test_regression.Regression.test_undo_clears_dirty) ... ok
+test_utf16_bom_crlf_nbsp (test_regression.Regression.test_utf16_bom_crlf_nbsp) ... ok
+Python 3.12.16, PyQt 6.7.0, Qt 6.7.3
+test_01_start (test_texteditor.EditorChecks.test_01_start)
+01. Окно открывается с одной пустой вкладкой ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_02_utf8 (test_texteditor.EditorChecks.test_02_utf8)
+02. Сохранение текста UTF-8 с кириллицей и эмодзи ... ok
+test_03_save_as (test_texteditor.EditorChecks.test_03_save_as)
+03. Сохранение нового файла и смена имени вкладки ... ok
+test_04_cancel_question (test_texteditor.EditorChecks.test_04_cancel_question)
+04. Отмена в первом вопросе о сохранении оставляет вкладку ... ok
+test_05_background (test_texteditor.EditorChecks.test_05_background)
+05. Кнопка «Да» сохраняет именно закрываемую фоновую вкладку ... ok
+test_06_index (test_texteditor.EditorChecks.test_06_index)
+06. После закрытия средней вкладки должно работать сохранение соседней ... ok
+test_07_cancel_save_as (test_texteditor.EditorChecks.test_07_cancel_save_as)
+07. Отмена выбора имени файла должна прерывать закрытие вкладки ... ok
+test_08_failed_write (test_texteditor.EditorChecks.test_08_failed_write)
+08. При ошибке записи окно должно оставаться открытым ... ok
+test_09_empty (test_texteditor.EditorChecks.test_09_empty)
+09. Удаление всего текста из существующего файла требует подтверждения ... ok
+test_10_loading (test_texteditor.EditorChecks.test_10_loading)
+10. Открытие документа не должно помечать предыдущую вкладку изменённой ... ok
+test_11_discard (test_texteditor.EditorChecks.test_11_discard)
+11. Отвергнутые при выходе правки не должны возвращаться ... ok
+test_12_disk_changes (test_texteditor.EditorChecks.test_12_disk_changes)
+12. Возобновление сессии не должно подменять актуальную версию файла ... ok
+test_13_autosave_after_restart (test_texteditor.EditorChecks.test_13_autosave_after_restart)
+13. При восстановлении включённого автосохранения таймер должен работать ... ok
+test_14_cp1251 (test_texteditor.EditorChecks.test_14_cp1251)
+14. Обычное сохранение сохраняет исходную кодировку Windows-1251 ... ok
+test_15_backup (test_texteditor.EditorChecks.test_15_backup)
+15. Резервная копия должна позволять вернуть прежнюю версию файла ... ok
+test_16_forward (test_texteditor.EditorChecks.test_16_forward)
+16. Поиск вперёд выделяет вхождение ... ok
+test_17_backward (test_texteditor.EditorChecks.test_17_backward)
+17. Поиск назад выделяет вхождение ... ok
+test_18_whole_words (test_texteditor.EditorChecks.test_18_whole_words)
+18. Замена всех целых слов без учёта регистра ... ok
+test_19_undo (test_texteditor.EditorChecks.test_19_undo)
+19. Одно действие «Отменить» должно отменять массовую замену ... ok
+test_20_wrap (test_texteditor.EditorChecks.test_20_wrap)
+20. Переключатель переноса строк меняет режим без исключения ... ok
+test_21_autosave (test_texteditor.EditorChecks.test_21_autosave)
+21. Включение автосохранения и запись именованного документа ... ok
+test_22_undo_redo (test_texteditor.EditorChecks.test_22_undo_redo)
+22. Отмена и повтор обычного ввода ... ok
+test_23_ctrl_s (test_texteditor.EditorChecks.test_23_ctrl_s)
+23. Ctrl+S записывает изменённый текст при фокусе в редакторе ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_24_two_backups (test_texteditor.EditorChecks.test_24_two_backups)
+24. Разные файлы с одинаковым именем требуют отдельных копий ... ok
+test_25_restore_theme (test_texteditor.EditorChecks.test_25_restore_theme)
+25. После перезапуска выбранная тема применяется к окну ... ok
+
+----------------------------------------------------------------------
+Ran 114 tests in 9.550s
+
+OK

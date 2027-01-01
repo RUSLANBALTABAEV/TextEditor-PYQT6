@@ -1,4 +1,4 @@
-# Changelog — TextEditor 3.5
+# Changelog — TextEditor 3.6
 
 ## Реализованные улучшения
 

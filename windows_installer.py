@@ -43,6 +43,9 @@ def compiler_path(workspace):
         if not path.is_absolute() or not path.is_file():
             raise RuntimeError("MAKENSIS must contain the full path to makensis.exe.")
         return path
+    archive = ROOT / "installer" / "nsis-3.13.zip"
+    if archive.is_file():
+        return unpack_compiler(archive.read_bytes(), workspace / "nsis-tool")
     for variable in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
         location = os.environ.get(variable)
         if not location:
@@ -54,20 +57,18 @@ def compiler_path(workspace):
             candidate = prefix / "NSIS" / extra / "makensis.exe"
             if candidate.is_file():
                 return candidate
-    archive = ROOT / "installer" / "nsis-3.13.zip"
-    if archive.is_file():
-        data = archive.read_bytes()
-    else:
-        print("Downloading portable NSIS 3.13 from SourceForge for this build only...", flush=True)
-        try:
-            with urlopen(Request(NSIS_URL, headers={"User-Agent": "TextEditor-Build/3.6"}),
-                         timeout=45) as response:
-                if not response.geturl().lower().startswith("https://"):
-                    raise OSError("The mirror did not use HTTPS")
-                data = response.read(NSIS_SIZE + 1)
-        except OSError as exc:
-            raise RuntimeError("NSIS download failed. Install NSIS 3 from "
-                               "https://nsis.sourceforge.io/Download and retry.") from exc
+    if os.environ.get("TEXTEDITOR_OFFLINE") == "1":
+        raise RuntimeError("Missing installer/nsis-3.13.zip. Extract the complete offline package or install NSIS 3.")
+    print("Downloading portable NSIS 3.13 from SourceForge for this build only...", flush=True)
+    try:
+        with urlopen(Request(NSIS_URL, headers={"User-Agent": "TextEditor-Build/3.6"}),
+                     timeout=45) as response:
+            if not response.geturl().lower().startswith("https://"):
+                raise OSError("The mirror did not use HTTPS")
+            data = response.read(NSIS_SIZE + 1)
+    except OSError as exc:
+        raise RuntimeError("NSIS download failed. Install NSIS 3 from "
+                           "https://nsis.sourceforge.io/Download and retry.") from exc
     return unpack_compiler(data, workspace / "nsis-tool")
 
 
