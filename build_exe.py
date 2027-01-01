@@ -1,157 +1,115 @@
-# build_exe.py (ИСПРАВЛЕННЫЙ)
-"""
-Скрипт сборки текстового редактора в .exe файл для Windows
-Использует PyInstaller для создания автономного исполняемого файла
-"""
+"""Сборка TextEditor из корня проекта. Windows EXE создаётся только на Windows."""
+import argparse
 import os
-import sys
 import subprocess
+import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-def build_executable():
-    """Сборка приложения в .exe файл"""
-   
-    print("=" * 70)
-    print("🔨 СБОРКА ТЕКСТОВОГО РЕДАКТОРА В .EXE")
-    print("=" * 70)
-   
-    # Проверяем наличие PyInstaller
-    try:
-        import PyInstaller
-        print("✅ PyInstaller найден")
-    except ImportError:
-        print("❌ PyInstaller не установлен")
-        print(" Установка: pip install pyinstaller")
-        return False
-   
-    # Путь к проекту
-    project_dir = Path(__file__).parent / "."
-    if not project_dir.exists():
-        print(f"❌ Папка проекта не найдена: {project_dir}")
-        return False
-   
-    print(f"📁 Проект: {project_dir}")
-   
-    # Переходим в папку проекта
-    os.chdir(project_dir)
-   
-    # Параметры сборки
-    main_py = project_dir / "main.py"
-    if not main_py.exists():
-        print(f"❌ Файл main.py не найден")
-        return False
-   
-    output_dir = project_dir / "dist"
-    build_dir = project_dir / "build"
-   
-    print("\n📦 Параметры сборки:")
-    print(f" Входной файл: {main_py}")
-    print(f" Выходная папка: {output_dir}")
-   
-    # Команда для PyInstaller
-    cmd = [
-        "pyinstaller",
-        "--onefile",  # Один файл без зависимостей
-        "--windowed",  # Без консольного окна
-        "--name", "TextEditor",  # Имя приложения
-        "--hidden-import=PyQt6.QtCore",
-        "--hidden-import=PyQt6.QtGui",
-        "--hidden-import=PyQt6.QtWidgets",
-        "--hidden-import=PyQt6.QtPrintSupport",
-        "--hidden-import=app.core",
-        "--hidden-import=app.features",
-        "--hidden-import=app.ui",
-        "--hidden-import=app.utils",
-        str(main_py)
-    ]
-    
-    # Добавляем иконку если она есть
-    ico_path = Path("TextEditor.ico")
-    if ico_path.exists():
-        cmd.insert(cmd.index("--name"), f"--icon={ico_path}")
-   
-    print("\n🔨 Запуск PyInstaller...")
-    print(f" Команда: {' '.join(cmd[:3])}...")
-   
-    try:
-        result = subprocess.run(cmd, capture_output=False)
-       
-        if result.returncode == 0:
-            exe_path = output_dir / "TextEditor.exe"
-            if exe_path.exists():
-                size_mb = exe_path.stat().st_size / (1024 * 1024)
-                print("\n" + "=" * 70)
-                print(f"✅ СБОРКА УСПЕШНА!")
-                print(f" Файл: {exe_path}")
-                print(f" Размер: {size_mb:.2f} MB")
-                print("=" * 70)
-                return True
-            else:
-                print("❌ .exe файл не был создан")
-                return False
-        else:
-            print("❌ Ошибка при сборке")
-            return False
-           
-    except Exception as e:
-        print(f"❌ Ошибка: {e}")
-        return False
+from app import __version__
+from windows_installer import compile_installer, compiler_path, SETUP_NAME
 
-def cleanup():
-    """Удаление временных файлов сборки"""
-    project_dir = Path(__file__).parent / "."
-   
-    cleanup_dirs = [
-        project_dir / "build",
-        project_dir / "__pycache__",
-    ]
-   
-    cleanup_files = [
-        project_dir / "TextEditor.spec",
-    ]
-   
-    print("\n🧹 Очистка временных файлов...")
-   
-    for dir_path in cleanup_dirs:
-        if dir_path.exists():
-            import shutil
-            shutil.rmtree(dir_path)
-            print(f" Удалена папка: {dir_path.name}")
-   
-    for file_path in cleanup_files:
-        if file_path.exists():
-            file_path.unlink()
-            print(f" Удален файл: {file_path.name}")
+ROOT = Path(__file__).resolve().parent
+
+
+def run(args, *, timeout=None):
+    subprocess.run([str(x) for x in args], cwd=ROOT, check=True, timeout=timeout)
+
+
+def make_version_file(path):
+    numbers = tuple(int(part) for part in __version__.split("."))
+    version = (numbers + (0, 0, 0, 0))[:4]
+    data = f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={version}, prodvers={version}, mask=0x3f,
+                    flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+        StringStruct('FileDescription', 'TextEditor {__version__}'),
+        StringStruct('FileVersion', '{__version__}'),
+        StringStruct('InternalName', 'TextEditor'),
+        StringStruct('OriginalFilename', 'TextEditor.exe'),
+        StringStruct('ProductName', 'TextEditor'),
+        StringStruct('ProductVersion', '{__version__}')])]),
+        VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+"""
+    path.write_text(data, encoding="utf-8")
+
+
+def build(native=False, installer=False):
+    windows = sys.platform == "win32"
+    if installer and not windows:
+        raise RuntimeError("Run build_installer.bat on Windows x64 to create the setup EXE.")
+    if not windows and not (native and sys.platform.startswith("linux")):
+        raise RuntimeError("For a Windows EXE run build_windows.bat on Windows. "
+                           "For a local Linux binary use --native.")
+    for name in ("main.py", "app/texteditor.py", "TextEditor.ico", "LICENSE.txt",
+                 "test_texteditor.py", "test_regression.py"):
+        if not (ROOT / name).is_file():
+            raise FileNotFoundError(name)
+    if installer and not (ROOT / "installer" / "TextEditor.nsi").is_file():
+        raise FileNotFoundError("installer/TextEditor.nsi")
+    try:
+        from PyQt6.QtCore import QLibraryInfo
+    except ImportError as exc:
+        raise RuntimeError(f"{exc}. Run build_installer.bat or use the active environment: "
+                           "python -m pip install -r requirements-build.txt") from exc
+    translation = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) / "qtbase_ru.qm"
+    if not translation.is_file():
+        raise FileNotFoundError(translation)
+    python = sys.executable
+    run([python, "-m", "pip", "check"])
+    try:
+        run([python, "-m", "PyInstaller", "--version"], timeout=30)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError("Install the build tools: python -m pip install -r requirements-build.txt") from exc
+    run([python, "-B", "-m", "unittest", "discover", "-v"], timeout=180)
+    run([python, "-B", ROOT / "main.py", "--smoke-test"], timeout=60)
+    binary = "TextEditor.exe" if windows else "TextEditor"
+    with TemporaryDirectory(prefix=".te-build-", dir=ROOT) as temp:
+        workspace = Path(temp)
+        out = workspace / "output"
+        cmd = [python, "-m", "PyInstaller", "--onefile", "--windowed", "--noupx",
+               "--name", "TextEditor", "--distpath", out, "--workpath", workspace / "work",
+               "--specpath", workspace, "--paths", ROOT,
+               "--add-data", f"{ROOT / 'TextEditor.ico'}:.",
+               "--add-data", f"{ROOT / 'LICENSE.txt'}:.",
+               "--add-data", f"{ROOT / 'NOTICE.txt'}:.",
+               "--add-data", f"{translation}:translations"]
+        if windows:
+            version_file = workspace / "version.txt"
+            make_version_file(version_file)
+            cmd.extend(["--icon", ROOT / "TextEditor.ico", "--version-file", version_file])
+        cmd.append(ROOT / "main.py")
+        run(cmd)
+        candidate = out / binary
+        if not candidate.is_file() or not candidate.stat().st_size:
+            raise RuntimeError(f"Build did not produce a new {binary}.")
+        run([candidate, "--smoke-test"], timeout=120)
+        target = ROOT / "dist" / binary
+        target.parent.mkdir(exist_ok=True)
+        os.replace(candidate, target)
+        print(f"OK - TextEditor {__version__} - dist/{binary}", flush=True)
+        if installer:
+            # Если NSIS недоступен, собранный и проверенный редактор всё равно остаётся в dist.
+            compiler = compiler_path(workspace)
+            setup = compile_installer(target, workspace, compiler)
+            os.replace(setup, target.parent / SETUP_NAME)
+            print(f"OK - Windows installer - dist/{SETUP_NAME}", flush=True)
+        return target
+
 
 def main():
-    print("\n")
-   
-    # Проверяем Python версию
-    if sys.version_info < (3, 8):
-        print("❌ Требуется Python 3.8 или выше")
-        print(f" Текущая версия: {sys.version_info.major}.{sys.version_info.minor}")
-        return False
-   
-    print(f"✅ Python {sys.version_info.major}.{sys.version_info.minor}")
-   
-    # Проверяем PyQt6
+    parser = argparse.ArgumentParser(description="Build and test TextEditor")
+    parser.add_argument("--native", action="store_true", help="Allow Linux builds on Linux")
+    parser.add_argument("--installer", action="store_true",
+                        help="Also build the Russian per-user Windows setup EXE with NSIS")
+    args = parser.parse_args()
     try:
-        import PyQt6
-        print("✅ PyQt6 установлен")
-    except ImportError:
-        print("❌ PyQt6 не установлен")
-        print(" Установка: pip install PyQt6")
-        return False
-   
-    # Выполняем сборку
-    success = build_executable()
-   
-    # Очищаем временные файлы
-    if success:
-        cleanup()
-   
-    return success
+        build(args.native, installer=args.installer)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"Build failed - {exc}", file=sys.stderr)
+        return 1
+    return 0
+
 
 if __name__ == "__main__":
-    success = main()
-    sys.exit(0 if success else 1)
+    sys.exit(main())

@@ -1,2 +1,2 @@
-# __init__.py
-# App package
+"""TextEditor for desktop."""
+__version__ = "3.5"

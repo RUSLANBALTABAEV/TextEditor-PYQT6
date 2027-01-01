@@ -1,134 +1,37 @@
-# app/utils/icon_manager.py (ИСПРАВЛЕННЫЙ)
-"""
-Менеджер иконок для TextEditor - работает без файлов иконок
-Использует встроенные стили и символы Qt
-"""
-from PyQt6.QtGui import QIcon, QPixmap, QColor, QPainter
-from PyQt6.QtWidgets import QStyle, QApplication
-from PyQt6.QtCore import QSize, Qt
+"""Линейные значки панели. Отрисовка учитывает цвет активной темы."""
+from PyQt6.QtGui import QIcon, QPixmap, QPainter
+from PyQt6.QtCore import Qt
+from PyQt6.QtSvg import QSvgRenderer
 
-class IconManager:
-    """Управление иконками приложения - встроенные иконки без файлов"""
-   
-    def __init__(self):
-        self.icons_cache = {}
-   
-    def _get_system_icon(self, icon_name: str) -> QIcon:
-        """Получить иконку из системного стиля Qt"""
-        app = QApplication.instance()
-        if not app:
-            return QIcon()
-       
-        style = app.style()
-        
-        # Соответствие имен к стандартным иконкам Qt
-        icon_map = {
-            'file_new': QStyle.StandardPixmap.SP_FileDialogNewFolder,
-            'file_open': QStyle.StandardPixmap.SP_DirOpenIcon,
-            'file_save': QStyle.StandardPixmap.SP_DialogYesButton,
-            'file_print': QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            'edit_undo': QStyle.StandardPixmap.SP_ArrowLeft,
-            'edit_redo': QStyle.StandardPixmap.SP_ArrowRight,
-            'edit_cut': QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            'edit_copy': QStyle.StandardPixmap.SP_FileDialogListView,
-            'edit_paste': QStyle.StandardPixmap.SP_DirIcon,
-            'search_find': QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            'search_replace': QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            'view_zoom_in': QStyle.StandardPixmap.SP_ArrowUp,
-            'view_zoom_out': QStyle.StandardPixmap.SP_ArrowDown,
-            'tool_settings': QStyle.StandardPixmap.SP_FileDialogDetailedView,
-            'tool_help': QStyle.StandardPixmap.SP_FileDialogInfoView,
-        }
-        
-        if icon_name in icon_map:
-            return style.standardIcon(icon_map[icon_name])
-        
-        return QIcon()
-   
-    def get_icon(self, icon_name: str, size: int = 24) -> QIcon:
-        """Получить иконку по имени"""
-        cache_key = f"{icon_name}_{size}"
-        
-        if cache_key in self.icons_cache:
-            return self.icons_cache[cache_key]
-       
-        # Используем системную иконку
-        icon = self._get_system_icon(icon_name)
-        self.icons_cache[cache_key] = icon
-        return icon
-   
-    # Предопределенные иконки
-   
-    def file_new(self, size: int = 24) -> QIcon:
-        """Иконка 'Новый файл'"""
-        return self.get_icon("file_new", size)
-   
-    def file_open(self, size: int = 24) -> QIcon:
-        """Иконка 'Открыть файл'"""
-        return self.get_icon("file_open", size)
-   
-    def file_save(self, size: int = 24) -> QIcon:
-        """Иконка 'Сохранить'"""
-        return self.get_icon("file_save", size)
-   
-    def file_print(self, size: int = 24) -> QIcon:
-        """Иконка 'Печать'"""
-        return self.get_icon("file_print", size)
-   
-    def edit_undo(self, size: int = 24) -> QIcon:
-        """Иконка 'Отменить'"""
-        return self.get_icon("edit_undo", size)
-   
-    def edit_redo(self, size: int = 24) -> QIcon:
-        """Иконка 'Повторить'"""
-        return self.get_icon("edit_redo", size)
-   
-    def edit_cut(self, size: int = 24) -> QIcon:
-        """Иконка 'Вырезать'"""
-        return self.get_icon("edit_cut", size)
-   
-    def edit_copy(self, size: int = 24) -> QIcon:
-        """Иконка 'Копировать'"""
-        return self.get_icon("edit_copy", size)
-   
-    def edit_paste(self, size: int = 24) -> QIcon:
-        """Иконка 'Вставить'"""
-        return self.get_icon("edit_paste", size)
-   
-    def search_find(self, size: int = 24) -> QIcon:
-        """Иконка 'Найти'"""
-        return self.get_icon("search_find", size)
-   
-    def search_replace(self, size: int = 24) -> QIcon:
-        """Иконка 'Заменить'"""
-        return self.get_icon("search_replace", size)
-   
-    def view_zoom_in(self, size: int = 24) -> QIcon:
-        """Иконка 'Масштаб+'"""
-        return self.get_icon("view_zoom_in", size)
-   
-    def view_zoom_out(self, size: int = 24) -> QIcon:
-        """Иконка 'Масштаб-'"""
-        return self.get_icon("view_zoom_out", size)
-   
-    def tool_settings(self, size: int = 24) -> QIcon:
-        """Иконка 'Настройки'"""
-        return self.get_icon("tool_settings", size)
-   
-    def tool_help(self, size: int = 24) -> QIcon:
-        """Иконка 'Справка'"""
-        return self.get_icon("tool_help", size)
-   
-    def app_icon(self, size: int = 256) -> QIcon:
-        """Главная иконка приложения"""
-        return self._get_system_icon("file_new")
+PATHS = {
+    "new": "M5 3h9l5 5v13H5Z M14 3v6h5 M8 14h8 M12 10v8",
+    "open": "M3 17V5h7l2 3h8v3 M3 19l3-8h16l-3 8Z",
+    "save": "M4 3h13l4 4v14H4Z M8 3v6h8V3 M8 21v-8h9v8",
+    "undo": "M9 5 3 11l6 6 M4 11h10q6 0 6 7",
+    "redo": "M15 5l6 6-6 6 M20 11H10q-6 0-6 7",
+    "cut": "M5 3l15 17 M5 21 20 4 M4 2a3 3 0 1 0 .01 0 M4 16a3 3 0 1 0 .01 0",
+    "copy": "M8 8h12v13H8Z M4 16V3h11",
+    "paste": "M8 5H4v16h16V5h-4 M8 3h8v4H8Z M8 12h8 M8 16h5",
+    "find": "M10 3a7 7 0 1 0 .01 0 M15 15l6 6",
+    "replace": "M3 7h17l-4-4 M21 17H4l4 4 M20 7l-4 4 M4 17l4-4",
+    "plus": "M4 12h16 M12 4v16",
+    "minus": "M4 12h16",
+    "print": "M6 8V3h12v5 M6 17H2V8h20v9h-4 M6 14h12v7H6Z M17 11h1",
+    "tab": "M3 4h18v16H3Z M3 8h18 M9 14h6 M12 11v6",
+    "close": "M6 6l12 12 M6 18 18 6",
+}
 
-# Глобальный экземпляр менеджера иконок
-_icon_manager = None
 
-def get_icon_manager() -> IconManager:
-    """Получить глобальный менеджер иконок"""
-    global _icon_manager
-    if _icon_manager is None:
-        _icon_manager = IconManager()
-    return _icon_manager
+def icon(key, color):
+    path = PATHS[key]
+    text = (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
+            f'<path d="{path}" fill="none" stroke="{color}" stroke-width="1.8" '
+            'stroke-linejoin="round" stroke-linecap="round"/></svg>')
+    renderer = QSvgRenderer(text.encode())
+    bitmap = QPixmap(48, 48)
+    bitmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(bitmap)
+    renderer.render(painter)
+    painter.end()
+    bitmap.setDevicePixelRatio(2)
+    return QIcon(bitmap)

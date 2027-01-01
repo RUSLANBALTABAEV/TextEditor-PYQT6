@@ -1,81 +1,94 @@
-# app/autosave.py
-"""
-Менеджер автосохранения документов
-"""
+"""Один таймер, снимки прежней версии и отдельные аварийные черновики."""
 import time
+import uuid
 from pathlib import Path
+
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QMessageBox
+from PyQt6.QtWidgets import QApplication, QFileDialog, QMessageBox
+
+from app.core.storage import atomic_write, raw_text, read_text, fingerprint
+
+
 class AutoSaveManager:
-    """Управление автосохранением"""
-   
     def __init__(self, editor):
         self.editor = editor
-        self.autosave_timer = QTimer()
+        self.autosave_timer = QTimer(editor)
         self.autosave_timer.timeout.connect(self.autosave)
-       
-    def toggle_autosave(self):
-        """Включить/выключить автосохранение"""
-        self.editor.auto_save_enabled = not self.editor.auto_save_enabled
-       
-        if self.editor.auto_save_enabled:
-            self.start_autosave()
-            QMessageBox.information(
-                self.editor,
-                "Автосохранение",
-                "Автосохранение включено"
-            )
+        self.busy = False
+
+    def sync(self):
+        w = self.editor
+        w.menu_manager.autosave_action.setChecked(w.auto_save_enabled)
+        if w.auto_save_enabled:
+            self.autosave_timer.start(w.auto_save_interval)
         else:
-            self.stop_autosave()
-            QMessageBox.information(
-                self.editor,
-                "Автосохранение",
-                "Автосохранение выключено"
-            )
-           
-    def start_autosave(self):
-        """Запустить автосохранение"""
-        self.autosave_timer.start(self.editor.auto_save_interval)
-       
-    def stop_autosave(self):
-        """Остановить автосохранение"""
-        self.autosave_timer.stop()
-       
-    def autosave(self):
-        """Выполнить автосохранение"""
-        if not self.editor.auto_save_enabled:
-            return
-       
-        for i in range(self.editor.tab_widget.count()):
-            tab_data = self.editor.get_tab_data(i)
-            if tab_data and tab_data.get('file_path') and tab_data.get('modified'):
-                try:
-                    file_path = tab_data['file_path']
-                    content = tab_data['text_edit'].toPlainText()
-                   
-                    # Создаем резервную копию
-                    backup_name = f"autosave_{Path(file_path).name}_{int(time.time())}.bak"
-                    backup_path = self.editor.backup_dir / backup_name
-                   
-                    with open(backup_path, 'w', encoding='utf-8') as f:
-                        f.write(content)
-                   
-                    # Сохраняем основной файл
-                    with open(file_path, 'w', encoding='utf-8') as f:
-                        f.write(content)
-                   
-                    tab_data['modified'] = False
-                   
-                except Exception as e:
-                    print(f"Ошибка автосохранения: {e}")
-                   
+            self.autosave_timer.stop()
+        w.update_status()
+
+    def toggle_autosave(self):
+        self.editor.auto_save_enabled = not self.editor.auto_save_enabled
+        self.sync()
+
     def set_autosave_interval(self, minutes):
-        """Установить интервал автосохранения"""
-        if minutes < 1:
-            minutes = 1
-       
-        self.editor.auto_save_interval = minutes * 60000
-       
-        if self.editor.auto_save_enabled:
-            self.stop_autosave()
-            self.start_autosave()
+        self.editor.auto_save_interval = max(1, min(1440, int(minutes))) * 60_000
+        self.sync()
+
+    def backup(self, path, original):
+        folder = self.editor.backup_dir
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        key = fingerprint(str(path).encode("utf-8")).hex()[:16]
+        name = f"{key}_{int(time.time() * 1000)}_{uuid.uuid4().hex[:12]}_{path.name[:45]}.bak"
+        atomic_write(folder / name, original)
+        # Только созданные программой версии одного документа.
+        older = sorted((p for p in folder.glob(f"{key}_*.bak") if p.name != name),
+                       key=lambda p: (p.stat().st_mtime_ns, p.name))
+        for old in older[:-19]:
+            old.unlink()
+
+    def remove_draft(self, tab):
+        if tab.get("draft"):
+            try:
+                tab["draft"].unlink(missing_ok=True)
+                tab["draft"] = None
+            except OSError as exc:
+                self.editor.statusBar().showMessage(f"Не удалось убрать черновик — {exc}")
+
+    def recover(self, backup=False):
+        folder = self.editor.backup_dir if backup else self.editor.draft_dir
+        selected, _ = QFileDialog.getOpenFileName(
+            self.editor, "Открыть копию как новый документ", str(folder),
+            "Резервные копии (*.bak)" if backup else "Черновики (*.txt)")
+        if not selected:
+            return
+        try:
+            data = Path(selected).read_bytes()
+            text, enc, bom, newline = read_text(data)
+            self.editor.new_tab(content=text, encoding=enc, bom=bom, newline=newline)
+            self.editor.get_current_text_edit().document().setModified(True)
+        except (OSError, ValueError) as exc:
+            QMessageBox.critical(self.editor, "Не удалось прочитать копию", str(exc))
+
+    def autosave(self):
+        w = self.editor
+        if not w.auto_save_enabled or self.busy or w.closing or QApplication.activeModalWidget():
+            return
+        self.busy = True
+        errors = []
+        try:
+            for tab in list(w.tab_data.values()):
+                if not tab["modified"]:
+                    continue
+                try:
+                    if tab["file_path"]:
+                        w.file_manager.write_document(tab, Path(tab["file_path"]), auto=True)
+                    else:
+                        w.draft_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        draft = tab.get("draft") or (w.draft_dir / f"{uuid.uuid4().hex}.txt")
+                        atomic_write(draft, raw_text(tab["text_edit"]).encode("utf-8"))
+                        tab["draft"] = draft
+                except (OSError, ValueError, RuntimeError) as exc:
+                    errors.append(f"{tab['name']} — {exc}")
+            if errors:
+                w.statusBar().showMessage("Ошибка автосохранения • " + " | ".join(errors))
+        finally:
+            self.busy = False

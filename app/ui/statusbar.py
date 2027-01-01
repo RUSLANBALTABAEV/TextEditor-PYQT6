@@ -1,41 +1,33 @@
-# app/ui/statusbar.py
-"""
-Менеджер строки состояния
-"""
-from PyQt6.QtWidgets import QStatusBar, QLabel
+from PyQt6.QtWidgets import QLabel
+from app.utils.constants import ENCODINGS
+
+
 class StatusBarManager:
-    """Управление строкой состояния"""
-   
     def __init__(self, editor):
         self.editor = editor
-        self.status_label = None
-       
-    def create_statusbar(self):
-        """Создать строку состояния"""
-        self.status_label = QLabel("Готово | Строк: 1 | Слов: 0 | Символов: 0")
-        self.editor.statusBar().addWidget(self.status_label)
-       
-    def set_text(self, text):
-        """Установить текст в статусбаре"""
-        if self.status_label:
-            self.status_label.setText(text)
-           
+        bar = editor.statusBar()
+        bar.setSizeGripEnabled(False)
+        self.location = QLabel()
+        self.counts = QLabel()
+        self.auto = QLabel()
+        self.encoding = QLabel()
+        self.auto.setObjectName("auto")
+        bar.addWidget(self.location)
+        bar.addWidget(self.counts, 1)
+        bar.addPermanentWidget(self.auto)
+        bar.addPermanentWidget(self.encoding)
+
     def update_status(self):
-        """Обновить статусбар"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            cursor = text_edit.textCursor()
-            line = cursor.blockNumber() + 1
-            column = cursor.positionInBlock() + 1
-           
-            text = text_edit.toPlainText()
-            total_lines = len(text.split('\n'))
-            words = len(text.split())
-            chars = len(text)
-           
-            status_text = (
-                f"Строка: {line}, Колонка: {column} | "
-                f"Строк: {total_lines} | Слов: {words} | Символов: {chars}"
-            )
-           
-            self.set_text(status_text)
+        tab = self.editor.get_current_tab_data()
+        if not tab:
+            return
+        edit = tab["text_edit"]
+        cursor = edit.textCursor()
+        self.location.setText(f"Стр. {cursor.blockNumber()+1}    Столб. {cursor.positionInBlock()+1}")
+        stats = tab["counts"]
+        self.counts.setText(f"Строк  {edit.blockCount()}     Слов  {stats[0]}     Символов  {stats[1]}" if stats else "")
+        label = ENCODINGS[tab["encoding"]] + (" BOM" if tab["bom"] else "")
+        eol = {"\n": "LF", "\r\n": "CRLF", "\r": "CR"}[tab["newline"]]
+        self.encoding.setText(f"{label}   ·   {eol}")
+        self.auto.setText(f"Автосохранение  {self.editor.auto_save_interval//60000} мин"
+                          if self.editor.auto_save_enabled else "Автосохранение выкл.")

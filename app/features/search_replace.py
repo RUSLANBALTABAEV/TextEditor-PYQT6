@@ -1,218 +1,143 @@
-# app/features/search_replace.py
-"""
-Виджет поиска и замены
-"""
-from PyQt6.QtWidgets import (QWidget, QHBoxLayout, QLineEdit, QPushButton,
-                             QLabel, QCheckBox, QMessageBox)
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QTextCursor, QColor
+"""Поиск и замена в текущем документе с общими параметрами."""
+from PyQt6.QtGui import QTextDocument, QTextCursor
+from PyQt6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QLineEdit, QPushButton,
+                             QLabel, QCheckBox)
+
+
 class SearchReplaceWidget(QWidget):
-    """Виджет для поиска и замены текста"""
-   
     def __init__(self, editor):
-        super().__init__()
+        super().__init__(editor)
         self.editor = editor
-        self.current_match = None
-        self.search_visible = False
-        self.replace_visible = False
-       
-        self.setup_ui()
-       
-    def setup_ui(self):
-        """Настройка UI"""
-        main_layout = QHBoxLayout()
-        self.setLayout(main_layout)
-       
-        # Поле поиска
-        main_layout.addWidget(QLabel("Найти:"))
+        self.setObjectName("search")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 10, 16, 10)
+        first = QHBoxLayout()
+        outer.addLayout(first)
+        label = QLabel("Найти")
+        label.setFixedWidth(78)
+        first.addWidget(label)
         self.find_input = QLineEdit()
+        self.find_input.setPlaceholderText("Текст для поиска")
         self.find_input.returnPressed.connect(self.find_next)
-        main_layout.addWidget(self.find_input)
-       
-        # Кнопки поиска
-        find_btn = QPushButton("Найти")
-        find_btn.clicked.connect(self.find_next)
-        main_layout.addWidget(find_btn)
-       
-        find_prev_btn = QPushButton("Найти предыдущее")
-        find_prev_btn.clicked.connect(self.find_previous)
-        main_layout.addWidget(find_prev_btn)
-       
-        # Поле замены (скрыто по умолчанию)
-        main_layout.addWidget(QLabel("Заменить на:"))
-        self.replace_input = QLineEdit()
-        self.replace_input.returnPressed.connect(self.replace_next)
-        self.replace_input.hide()
-        main_layout.addWidget(self.replace_input)
-        self.replace_label = main_layout.itemAt(main_layout.count() - 2).widget()
-        self.replace_label.hide()
-       
-        # Кнопки замены
-        self.replace_btn = QPushButton("Заменить")
-        self.replace_btn.clicked.connect(self.replace_next)
-        self.replace_btn.hide()
-        main_layout.addWidget(self.replace_btn)
-       
-        self.replace_all_btn = QPushButton("Заменить все")
-        self.replace_all_btn.clicked.connect(self.replace_all)
-        self.replace_all_btn.hide()
-        main_layout.addWidget(self.replace_all_btn)
-       
-        # Опции
+        first.addWidget(self.find_input, 1)
+        self.previous_btn = QPushButton("Назад")
+        self.previous_btn.clicked.connect(self.find_previous)
+        first.addWidget(self.previous_btn)
+        self.next_btn = QPushButton("Найти")
+        self.next_btn.clicked.connect(self.find_next)
+        first.addWidget(self.next_btn)
         self.case_sensitive = QCheckBox("Учитывать регистр")
-        self.case_sensitive.hide()
-        main_layout.addWidget(self.case_sensitive)
-       
         self.whole_words = QCheckBox("Целые слова")
-        self.whole_words.hide()
-        main_layout.addWidget(self.whole_words)
-       
-        # Кнопка закрытия
-        close_btn = QPushButton("✕")
-        close_btn.setMaximumWidth(30)
-        close_btn.clicked.connect(self.hide)
-        main_layout.addWidget(close_btn)
-       
-        main_layout.addStretch()
-       
+        first.addSpacing(12)
+        first.addWidget(self.case_sensitive)
+        first.addWidget(self.whole_words)
+        first.addSpacing(10)
+        close = QPushButton("×")
+        close.setToolTip("Закрыть (Esc)")
+        close.setFixedWidth(32)
+        close.clicked.connect(self.hide)
+        first.addWidget(close)
+        self.replace_row = QWidget()
+        row = QHBoxLayout(self.replace_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        replace_label = QLabel("Заменить")
+        replace_label.setFixedWidth(78)
+        row.addWidget(replace_label)
+        self.replace_input = QLineEdit()
+        self.replace_input.setPlaceholderText("Новый текст")
+        self.replace_input.returnPressed.connect(self.replace_next)
+        row.addWidget(self.replace_input, 1)
+        self.replace_btn = QPushButton("Заменить")
+        self.replace_all_btn = QPushButton("Заменить все")
+        self.replace_all_btn.setObjectName("primary")
+        self.replace_btn.clicked.connect(self.replace_next)
+        self.replace_all_btn.clicked.connect(self.replace_all)
+        row.addWidget(self.replace_btn)
+        row.addWidget(self.replace_all_btn)
+        outer.addWidget(self.replace_row)
+        self.hide()
+
     def show_search(self):
-        """Показать панель поиска"""
+        self.replace_row.hide()
         self.show()
-        self.search_visible = True
-        self.replace_input.hide()
-        self.replace_label.hide()
-        self.replace_btn.hide()
-        self.replace_all_btn.hide()
-        self.case_sensitive.show()
-        self.whole_words.show()
         self.find_input.setFocus()
         self.find_input.selectAll()
-       
+
     def show_replace(self):
-        """Показать панель замены"""
-        self.show()
-        self.search_visible = True
-        self.replace_visible = True
-        self.replace_input.show()
-        self.replace_label.show()
-        self.replace_btn.show()
-        self.replace_all_btn.show()
-        self.case_sensitive.show()
-        self.whole_words.show()
-        self.replace_input.setFocus()
-       
-    def find_next(self):
-        """Найти следующее совпадение"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        search_text = self.find_input.text()
-        if not search_text:
-            return
-       
-        cursor = text_edit.textCursor()
-        cursor.movePosition(QTextCursor.MoveOperation.EndOfSelection)
-       
-        # Параметры поиска
-        flags = 0
-        if self.case_sensitive.isChecked():
-            flags |= QTextDocument.FindFlag.FindCaseSensitively
-        if self.whole_words.isChecked():
-            flags |= QTextDocument.FindFlag.FindWholeWords
-       
-        # Ищем текст
-        from PyQt6.QtGui import QTextDocument
-        document = text_edit.document()
-        cursor = document.find(search_text, cursor, QTextDocument.FindFlag(flags))
-       
-        if not cursor.isNull():
-            text_edit.setTextCursor(cursor)
-            text_edit.setFocus()
-        else:
-            # Ищем с начала
-            cursor = QTextCursor(document)
-            cursor = document.find(search_text, cursor, QTextDocument.FindFlag(flags))
-           
-            if not cursor.isNull():
-                text_edit.setTextCursor(cursor)
-            else:
-                QMessageBox.information(self.editor, "Поиск", "Текст не найден")
-               
-    def find_previous(self):
-        """Найти предыдущее совпадение"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        search_text = self.find_input.text()
-        if not search_text:
-            return
-       
-        cursor = text_edit.textCursor()
-        cursor.movePosition(QTextCursor.MoveOperation.StartOfSelection)
-       
-        # Параметры поиска
-        flags = QTextDocument.FindFlag.FindBackward
-        if self.case_sensitive.isChecked():
-            flags |= QTextDocument.FindFlag.FindCaseSensitively
-        if self.whole_words.isChecked():
-            flags |= QTextDocument.FindFlag.FindWholeWords
-       
-        from PyQt6.QtGui import QTextDocument
-        document = text_edit.document()
-        cursor = document.find(search_text, cursor, flags)
-       
-        if not cursor.isNull():
-            text_edit.setTextCursor(cursor)
-        else:
-            QMessageBox.information(self.editor, "Поиск", "Текст не найден")
-           
-    def replace_next(self):
-        """Заменить текущее совпадение"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        cursor = text_edit.textCursor()
-        if cursor.hasSelection():
-            cursor.insertText(self.replace_input.text())
-       
-        self.find_next()
-       
-    def replace_all(self):
-        """Заменить все совпадения"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        search_text = self.find_input.text()
-        replace_text = self.replace_input.text()
-       
-        if not search_text:
-            return
-       
-        content = text_edit.toPlainText()
-        count = content.count(search_text)
-       
-        if count == 0:
-            QMessageBox.information(self.editor, "Замена", "Текст не найден")
-            return
-       
-        new_content = content.replace(search_text, replace_text)
-        text_edit.setPlainText(new_content)
-       
-        QMessageBox.information(
-            self.editor,
-            "Замена",
-            f"Заменено {count} совпадений"
-        )
-       
+        self.show_search()
+        self.replace_row.show()
+
     def hideEvent(self, event):
-        """При скрытии очищаем выделение"""
         super().hideEvent(event)
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            cursor = text_edit.textCursor()
-            cursor.clearSelection()
-            text_edit.setTextCursor(cursor)
+        edit = self.editor.get_current_text_edit()
+        if edit:
+            edit.setFocus()
+
+    def flags(self, backward=False):
+        f = QTextDocument.FindFlag
+        result = f.FindBackward if backward else f(0)
+        if self.case_sensitive.isChecked():
+            result |= f.FindCaseSensitively
+        if self.whole_words.isChecked():
+            result |= f.FindWholeWords
+        return result
+
+    def find_next(self):
+        return self._find(False)
+
+    def find_previous(self):
+        return self._find(True)
+
+    def _find(self, backward):
+        edit = self.editor.get_current_text_edit()
+        query = self.find_input.text()
+        if not edit or not query:
+            return False
+        cursor, doc = edit.textCursor(), edit.document()
+        cursor.setPosition(cursor.selectionStart() if backward else cursor.selectionEnd())
+        match = doc.find(query, cursor, self.flags(backward))
+        if match.isNull():
+            cursor.movePosition(QTextCursor.MoveOperation.End if backward else QTextCursor.MoveOperation.Start)
+            match = doc.find(query, cursor, self.flags(backward))
+        if match.isNull():
+            self.editor.statusBar().showMessage("Текст не найден", 2500)
+            return False
+        edit.setTextCursor(match)
+        edit.ensureCursorVisible()
+        return True
+
+    def replace_next(self):
+        edit = self.editor.get_current_text_edit()
+        query = self.find_input.text()
+        if not edit or not query:
+            return
+        c = edit.textCursor()
+        if c.hasSelection():
+            match = edit.document().find(query, c.selectionStart(), self.flags())
+            if (not match.isNull() and match.selectionStart() == c.selectionStart()
+                    and match.selectionEnd() == c.selectionEnd()):
+                c.insertText(self.replace_input.text())
+                edit.setTextCursor(c)
+        self.find_next()
+
+    def replace_all(self):
+        edit = self.editor.get_current_text_edit()
+        query, replacement = self.find_input.text(), self.replace_input.text()
+        if not edit or not query:
+            return 0
+        doc, flags = edit.document(), self.flags()
+        cursor = QTextCursor(doc)
+        count = 0
+        cursor.beginEditBlock()
+        try:
+            while True:
+                match = doc.find(query, cursor, flags)
+                if match.isNull():
+                    break
+                match.insertText(replacement)
+                cursor.setPosition(match.position())
+                count += 1
+        finally:
+            cursor.endEditBlock()
+        self.editor.statusBar().showMessage(f"Выполнено замен — {count}" if count else "Текст не найден", 3500)
+        return count

@@ -1,135 +1,111 @@
-# app/core/editor_commands.py
-"""
-Команды редактирования текста
-"""
 from datetime import datetime
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QSpinBox, QListWidget, QListWidgetItem, QPushButton, QMessageBox, QFontDialog
-from PyQt6.QtGui import QFont
-from PyQt6.QtCore import Qt
+
+from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo
+from PyQt6.QtWidgets import QDialog, QMessageBox, QPlainTextEdit
+
+from app.ui.dialogs import font_dialog
+
+from app.core.storage import raw_text
+
+
+def default_font():
+    f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+    installed = set(QFontDatabase.families())
+    preferred = ("Cascadia Mono", "Consolas", "DejaVu Sans Mono")
+    fallback = QFontInfo(f).family() or f.family() or next(iter(sorted(installed)), "Monospace")
+    f.setFamily(next((s for s in preferred if s in installed), fallback))
+    f.setPointSize(12)
+    return f
+
+
 class EditorCommands:
-    """Команды редактирования"""
-   
     def __init__(self, editor):
         self.editor = editor
-       
+        self.base_font = default_font()
+        self.font = QFont(self.base_font)
+
+    def current(self):
+        return self.editor.get_current_text_edit()
+
     def undo(self):
-        """Отмена"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.undo()
-           
+        self.current().undo()
+
     def redo(self):
-        """Повтор"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.redo()
-           
+        self.current().redo()
+
     def cut(self):
-        """Вырезать"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.cut()
-           
+        self.current().cut()
+
     def copy(self):
-        """Копировать"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.copy()
-           
+        self.current().copy()
+
     def paste(self):
-        """Вставить"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.paste()
-           
+        self.current().paste()
+
     def delete(self):
-        """Удалить выделенный текст"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.textCursor().removeSelectedText()
-           
+        self.current().textCursor().removeSelectedText()
+
     def select_all(self):
-        """Выделить весь текст"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.selectAll()
-           
+        self.current().selectAll()
+
     def insert_datetime(self):
-        """Вставить дату и время"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            dt_string = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            text_edit.insertPlainText(dt_string)
-           
+        self.current().insertPlainText(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+    def setup_edit(self, edit):
+        mode = QPlainTextEdit.LineWrapMode
+        edit.setLineWrapMode(mode.WidgetWidth if self.editor.word_wrap else mode.NoWrap)
+        edit.setFont(self.font)
+        edit.setTabStopDistance(4 * edit.fontMetrics().horizontalAdvance(" "))
+        edit.update_gutter()
+
+    def refresh_all(self):
+        for edit in self.editor.tab_data:
+            self.setup_edit(edit)
+        self.editor.update_status()
+
     def toggle_word_wrap(self):
-        """Переключить перенос слов"""
-        text_edit = self.editor.get_current_text_edit()
-        if text_edit:
-            text_edit.setWordWrapMode(
-                not text_edit.wordWrapMode()
-            )
-           
+        self.editor.word_wrap = not self.editor.word_wrap
+        self.editor.menu_manager.wrap_action.setChecked(self.editor.word_wrap)
+        self.refresh_all()
+
+    def restore_font(self, value):
+        if not isinstance(value, str) or not value.partition(",")[0].strip() or len(value) > 1024:
+            return
+        font = QFont()
+        if (font.fromString(value) and 1 <= font.pointSizeF() <= 512
+                and font.family() in QFontDatabase.families()):
+            self.base_font = font
+            self.font = QFont(font)
+
     def change_font(self):
-        """Изменить шрифт"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        current_font = text_edit.font()
-        font, ok = QFontDialog.getFont(current_font, self.editor)
-       
-        if ok:
-            # Применяем шрифт ко всем вкладкам
-            for i in range(self.editor.tab_widget.count()):
-                tab_data = self.editor.get_tab_data(i)
-                if tab_data:
-                    tab_data['text_edit'].setFont(font)
-                   
+        dialog = font_dialog(self.editor)
+        try:
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                chosen = dialog.selectedFont()
+                if not 1 <= chosen.pointSizeF() <= 512:
+                    QMessageBox.information(self.editor, "Шрифт", "Выберите размер от 1 до 512 пунктов.")
+                    return
+                self.base_font = QFont(chosen)
+                self.zoom_reset()
+        finally:
+            dialog.deleteLater()
+
+    def _zoom(self, delta):
+        self.font.setPointSizeF(max(1, min(512, self.font.pointSizeF() + delta)))
+        self.refresh_all()
+
     def zoom_in(self):
-        """Увеличить размер шрифта"""
-        for i in range(self.editor.tab_widget.count()):
-            tab_data = self.editor.get_tab_data(i)
-            if tab_data:
-                font = tab_data['text_edit'].font()
-                font.setPointSize(font.pointSize() + 1)
-                tab_data['text_edit'].setFont(font)
-               
+        self._zoom(1)
+
     def zoom_out(self):
-        """Уменьшить размер шрифта"""
-        for i in range(self.editor.tab_widget.count()):
-            tab_data = self.editor.get_tab_data(i)
-            if tab_data:
-                font = tab_data['text_edit'].font()
-                new_size = max(8, font.pointSize() - 1)
-                font.setPointSize(new_size)
-                tab_data['text_edit'].setFont(font)
-               
+        self._zoom(-1)
+
     def zoom_reset(self):
-        """Сбросить масштаб"""
-        from app.utils.constants import DEFAULT_FONT
-        for i in range(self.editor.tab_widget.count()):
-            tab_data = self.editor.get_tab_data(i)
-            if tab_data:
-                font = QFont(DEFAULT_FONT[0], DEFAULT_FONT[1])
-                tab_data['text_edit'].setFont(font)
-               
+        self.font = QFont(self.base_font)
+        self.refresh_all()
+
     def show_statistics(self):
-        """Показать статистику документа"""
-        text_edit = self.editor.get_current_text_edit()
-        if not text_edit:
-            return
-       
-        text = text_edit.toPlainText()
-        lines = len(text.split('\n'))
-        words = len(text.split())
-        chars = len(text)
-        chars_no_spaces = len(text.replace(' ', '').replace('\n', ''))
-       
-        QMessageBox.information(
-            self.editor,
-            "Статистика документа",
-            f"Строк: {lines}\n"
-            f"Слов: {words}\n"
-            f"Символов: {chars}\n"
-            f"Символов (без пробелов): {chars_no_spaces}"
-        )
+        text = raw_text(self.current())
+        QMessageBox.information(self.editor, "Статистика документа",
+            f"Строк   {self.current().blockCount()}\nСлов   {len(text.split())}\n"
+            f"Символов   {len(text)}\nБез пробельных символов   {sum(not c.isspace() for c in text)}")

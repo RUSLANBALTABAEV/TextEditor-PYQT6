@@ -1,79 +1,126 @@
-# app/features/theme_manager.py
-"""
-Менеджер тем оформления
-"""
-from PyQt6.QtGui import QColor, QFont
-from PyQt6.QtWidgets import QWidget
-from app.utils.constants import THEMES
+"""Палитра для всего окна и всех вкладок."""
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import QApplication
+
+_KEYS = "paper panel ink subtle border accent row selection".split()
+THEMES = {key: dict(zip(_KEYS, palette.split())) for key, palette in {
+    "light": "#ffffff #f1f5f8 #183143 #5b7083 #dbe3eb #006c68 #f1f8f7 #a5e1db",
+    "dark": "#16212e #101924 #e4edf6 #879cb5 #2a3b4c #6bd6c5 #203243 #275a68",
+    "blue": "#f5f9ff #e4edfb #192e50 #526789 #cbd9ed #245ac1 #e7f0ff #b1ccff",
+    "monokai": "#272822 #1e1f1b #f8f8f2 #a0a291 #434537 #a6e22e #36372d #545842",
+}.items()}
+
+
+def theme_palette(p):
+    """Переопределяем также неактивные и скрытые элементы диалогов Qt."""
+    palette = QPalette()
+    r, g = QPalette.ColorRole, QPalette.ColorGroup
+    roles = {
+        r.Window: "panel", r.WindowText: "ink", r.Text: "ink", r.Base: "paper",
+        r.AlternateBase: "row", r.Button: "paper", r.ButtonText: "ink",
+        r.ToolTipBase: "paper", r.ToolTipText: "ink", r.PlaceholderText: "subtle",
+        r.Highlight: "accent", r.HighlightedText: "paper", r.BrightText: "ink",
+        r.Light: "paper", r.Midlight: "row", r.Mid: "subtle", r.Dark: "subtle",
+        r.Shadow: "ink", r.Link: "accent", r.LinkVisited: "accent",
+    }
+    if hasattr(r, "Accent"):
+        roles[r.Accent] = "accent"
+    for role, key in roles.items():
+        palette.setColor(g.All, role, QColor(p[key]))
+    for role in (r.Text, r.WindowText, r.ButtonText):
+        palette.setColor(g.Disabled, role, QColor(p["subtle"]))
+    return palette
+
+
 class ThemeManager:
-    """Управление темами приложения"""
-   
     def __init__(self, editor):
         self.editor = editor
-       
-    def change_theme(self, theme_name):
-        """Изменить тему"""
-        if theme_name in THEMES:
-            self.editor.theme = theme_name
+
+    def change_theme(self, name):
+        if name in THEMES:
+            self.editor.theme = name
             self.apply_theme()
-           
-    def apply_theme(self):
-        """Применить текущую тему"""
-        theme = THEMES.get(self.editor.theme, THEMES['light'])
-       
-        # Применяем цвета к редактору
-        for i in range(self.editor.tab_widget.count()):
-            tab_data = self.editor.get_tab_data(i)
-            if tab_data:
-                text_edit = tab_data['text_edit']
-               
-                # Установка цветов
-                text_edit.setStyleSheet(f"""
-                    QTextEdit {{
-                        background-color: {theme['bg']};
-                        color: {theme['fg']};
-                        selection-background-color: {theme.get('selection', '#add6ff')};
-                    }}
-                """)
-       
-        # Применяем тему к главному окну
-        self.editor.setStyleSheet(f"""
-            QMainWindow {{
-                background-color: {theme['bg']};
-            }}
-            QMenuBar {{
-                background-color: {theme['bg']};
-                color: {theme['fg']};
-            }}
-            QMenu {{
-                background-color: {theme['bg']};
-                color: {theme['fg']};
-            }}
-            QToolBar {{
-                background-color: {theme['bg']};
-                border: none;
-            }}
-            QPushButton {{
-                background-color: {theme.get('button_bg', theme['bg'])};
-                color: {theme['fg']};
-                border: 1px solid #cccccc;
-                padding: 2px;
-                border-radius: 2px;
-            }}
-            QPushButton:hover {{
-                background-color: {theme.get('button_hover', '#e0e0e0')};
-            }}
-            QLineEdit {{
-                background-color: {theme['bg']};
-                color: {theme['fg']};
-                border: 1px solid #cccccc;
-                padding: 2px;
-            }}
-            QLabel {{
-                color: {theme['fg']};
-            }}
-        """)
-       
+
     def get_theme_colors(self):
-        """Получить цвета текущей темы"""
-        return THEMES.get(self.editor.theme, THEMES['light'])
+        return THEMES[self.editor.theme]
+
+    def apply_theme(self):
+        w = self.editor
+        p = self.get_theme_colors()
+        # Удаляем предыдущую таблицу перед сменой палитры. Qt при снятии
+        # старых правил восстанавливает прежние роли цветов главного окна.
+        if w.styleSheet():
+            w.setStyleSheet("")
+        palette = theme_palette(p)
+        QApplication.instance().setPalette(palette)
+        w.setPalette(palette)
+        w.setStyleSheet("""
+        QMainWindow, QMenuBar, QMenu, QToolBar, QTabBar, QStatusBar, QWidget#search {{
+            background: {panel}; color: {ink};
+        }}
+        QLabel, QCheckBox {{ color: {ink}; }}
+        QMenuBar, QMenu, QWidget#search QLabel, QPushButton, QCheckBox, QWidget#search QLineEdit, QTabBar {{ font-size: 13px; }}
+        QMenuBar {{ padding: 3px 8px; }}
+        QMenuBar::item {{ padding: 5px 9px; border-radius: 4px; }}
+        QMenuBar::item:selected, QMenu::item:selected, QToolButton:hover, QPushButton:hover {{
+            background: {selection}; color: {ink};
+        }}
+        QMenu {{ border: 1px solid {border}; padding: 5px; }}
+        QMenu::item {{ padding: 6px 26px; }}
+        QMenu::separator {{ height: 1px; background: {border}; margin: 4px; }}
+        QToolBar {{ padding: 6px 10px; spacing: 3px; border: none; background: {paper};
+                   border-top: 1px solid {border}; border-bottom: 1px solid {border}; }}
+        QToolBar::separator {{ background: {border}; width: 1px; margin: 6px 7px; }}
+        QToolButton {{ border: none; border-radius: 5px; padding: 6px; }}
+        QToolButton:pressed {{ background: {border}; }}
+        QLabel#brand {{ color: {accent}; padding: 0 9px 0 5px; font-weight: bold; font-size: 16px; }}
+        QTabWidget::pane {{ border: 0; border-top: 1px solid {border}; background: {paper}; }}
+        QTabBar::tab {{ padding: 9px 13px; border-top: 3px solid transparent; color: {ink};
+                         border-right: 1px solid {border}; min-width: 85px; }}
+        QTabBar::tab:selected {{ background: {paper}; border-top: 3px solid {accent}; color: {accent}; }}
+        QTabBar::tab:!selected:hover {{ background: {row}; }}
+        QPlainTextEdit, QLineEdit {{ background: {paper}; color: {ink}; selection-background-color: {selection};
+                                    selection-color: {ink}; border: none; }}
+        QLineEdit, QPushButton {{ border-radius: 5px; padding: 6px 10px; border: 1px solid {border}; }}
+        QLineEdit:focus {{ border-color: {accent}; }}
+        QPushButton {{ background: {paper}; color: {ink}; }}
+        QPushButton#primary {{ background: {accent}; color: {paper}; border-color: {accent}; }}
+        QWidget#search, QStatusBar {{ border-top: 1px solid {border}; }}
+        QStatusBar::item {{ border: none; }}
+        QStatusBar QLabel {{ padding: 6px 14px; font-size: 12px; }}
+        QLabel#auto {{ color: {accent}; }}
+        QDialog, QMessageBox, QInputDialog, QFontDialog {{ background: {panel}; color: {ink}; }}
+        QCheckBox::indicator:unchecked {{ background: {paper}; border: 1px solid {subtle};
+                                        width: 12px; height: 12px; border-radius: 2px; }}
+        QCheckBox::indicator:unchecked:hover {{ border-color: {accent}; }}
+        QDialog QLabel {{ color: {ink}; background: transparent; }}
+        QLabel#dialogHeading {{ color: {accent}; font-size: 21px; font-weight: bold; }}
+        QDialog QGroupBox {{ color: {ink}; background: {panel}; border: 1px solid {border};
+                              border-radius: 6px; margin-top: 10px; padding: 11px 9px 8px; }}
+        QDialog QGroupBox::title {{ subcontrol-origin: margin; left: 9px; padding: 0 4px;
+                                      color: {ink}; background: {panel}; }}
+        QDialog QAbstractItemView, QDialog QComboBox,
+        QDialog QTextBrowser, QDialog QTextEdit {{
+            color: {ink}; background: {paper}; alternate-background-color: {row};
+            selection-background-color: {accent}; selection-color: {paper};
+            border: 1px solid {border}; border-radius: 5px;
+        }}
+        QDialog QAbstractItemView::item {{ padding: 3px 4px; }}
+        QDialog QAbstractItemView::item:hover {{ background: {selection}; color: {ink}; }}
+        QDialog QAbstractItemView::item:selected {{ background: {accent}; color: {paper}; }}
+        QDialog QLineEdit, QDialog QComboBox {{
+            padding: 5px; min-height: 18px; color: {ink}; background: {paper};
+            selection-background-color: {accent}; selection-color: {paper};
+        }}
+        QDialog QAbstractSpinBox QLineEdit {{ border: 0; padding: 0; min-height: 0; }}
+        QDialog QComboBox:focus, QDialog QAbstractItemView:focus,
+        QDialog QLineEdit:focus, QPushButton:focus {{ border-color: {accent}; }}
+        QDialog QPushButton {{ min-width: 74px; }}
+        QDialog QPushButton:disabled {{ color: {subtle}; }}
+        QToolTip {{ background: {paper}; color: {ink}; border: 1px solid {border}; padding: 4px; }}
+        """.format(**p))
+        for edit in w.tab_data:
+            edit.colors = p
+            edit.highlight()
+        w.menu_manager.themes[w.theme].setChecked(True)
+        w.toolbar_manager.refresh_icons(p)
