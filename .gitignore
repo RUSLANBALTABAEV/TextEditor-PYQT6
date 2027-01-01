@@ -1,5 +1,10 @@
 .venv*/
 __pycache__/
+app/__pycache__/
+app/core/*__pycache__/
+app/features/*__pycache__/
+app/ui/*__pycache__/
+app/utils/*__pycache__/
 *.py[cod]
 .te-build-*/
 build/
