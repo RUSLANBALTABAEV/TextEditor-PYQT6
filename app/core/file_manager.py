@@ -1,10 +1,13 @@
 """Работа с документами. Сохранение всегда привязано к конкретному виджету."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from app.i18n import t
+from PyQt6.QtGui import QTextDocument
 
-from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewDialog
 from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
-from app.core.storage import atomic_write, encoded_text, fingerprint, read_text, same_path
+from app.core.storage import atomic_write, encoded_text, fingerprint, read_text, same_path, raw_text
 from app.utils.constants import ENCODINGS, FILE_FILTERS
 
 Button = QMessageBox.StandardButton
@@ -26,33 +29,57 @@ class FileManager:
                 return tab
         return None
 
+    def filters(self):
+        return FILE_FILTERS.replace("Текстовые файлы", t("Текстовые файлы")).replace("Все файлы", t("Все файлы"))
+
+    def open_many(self):
+        paths, _ = QFileDialog.getOpenFileNames(self.editor, t("Открыть"), "", self.filters())
+        self.editor.open_paths(paths)
+
+    def save_all(self):
+        w = self.editor
+        current = w.get_current_text_edit()
+        for i in range(w.tab_widget.count()):
+            tab = w.get_tab_data(i)
+            if tab["modified"]:
+                w.tab_widget.setCurrentWidget(tab["text_edit"])
+                if not self.save_file(tab):
+                    return False
+        if current in w.tab_data:
+            w.tab_widget.setCurrentWidget(current)
+        return True
+
     def choose_encoding(self):
-        label, ok = QInputDialog.getItem(self.editor, "Открыть в кодировке",
-                                        "Кодировка файла", list(ENCODINGS.values()), 0, False)
+        label, ok = QInputDialog.getItem(self.editor, t("Открыть в кодировке…"),
+                                        t("Кодировка файла"), list(ENCODINGS.values()), 0, False)
         if ok:
             self.open_file(encoding=next(k for k, v in ENCODINGS.items() if v == label))
 
     def open_file(self, file_path=None, *, encoding=None, quiet=False):
         if not file_path:
-            file_path, _ = QFileDialog.getOpenFileName(self.editor, "Открыть", "", FILE_FILTERS)
+            file_path, _ = QFileDialog.getOpenFileName(self.editor, t("Открыть"), "", self.filters())
         if not file_path:
             return False
         try:
             path = Path(file_path).resolve()
             if not path.is_file():
-                raise OSError(f"Обычный файл не найден — {path}")
+                raise OSError(t("Обычный файл не найден — {}", path))
             existing = self.opened(path)
             if existing:
                 self.editor.tab_widget.setCurrentWidget(existing["text_edit"])
+                if not quiet:
+                    self.editor.note_recent(path)
                 return True
             data = path.read_bytes()
             content, encoding, bom, newline = read_text(data, encoding)
             self.editor.new_tab(str(path), content, encoding=encoding, bom=bom,
                                 newline=newline, digest=fingerprint(data))
+            if not quiet:
+                self.editor.note_recent(path)
             return True
         except (OSError, ValueError, RuntimeError) as exc:
             if not quiet:
-                QMessageBox.critical(self.editor, "Не удалось открыть файл", str(exc))
+                QMessageBox.critical(self.editor, t("Не удалось открыть файл"), str(exc))
             return False
 
     def save_file(self, tab=None):
@@ -68,8 +95,8 @@ class FileManager:
         if tab is None:
             return False
         path, _ = QFileDialog.getSaveFileName(
-            self.editor, "Сохранить как" + (" (UTF-8)" if utf8 else ""),
-            tab["file_path"] or "", FILE_FILTERS)
+            self.editor, t("Сохранить как UTF-8…" if utf8 else "Сохранить как…"),
+            tab["file_path"] or "", self.filters())
         if not path:
             return False
         return self._save(tab, Path(path), utf8=utf8)
@@ -78,50 +105,106 @@ class FileManager:
         try:
             self.write_document(tab, path, utf8=utf8)
         except (OSError, ValueError, RuntimeError) as exc:
-            QMessageBox.critical(self.editor, "Не удалось сохранить файл", str(exc))
+            QMessageBox.critical(self.editor, t("Не удалось сохранить файл"), str(exc))
             return False
-        self.editor.statusBar().showMessage(f"Сохранено • {tab['name']}", 2500)
+        self.editor.statusBar().showMessage(f"{t('Сохранено')} • {tab['name']}", 2500)
         return True
 
     def write_document(self, tab, path, *, auto=False, utf8=False):
         path = path.resolve()
         if self.opened(path, exclude=tab):
-            raise ValueError("Этот путь открыт в другой вкладке. Выберите другое имя.")
+            raise ValueError(t("Этот путь открыт в другой вкладке. Выберите другое имя."))
         existing = path.exists()
         if existing and not path.is_file():
-            raise OSError(f"Путь не является обычным файлом — {path}")
+            raise OSError(t("Путь не является обычным файлом — {}", path))
         same = tab["file_path"] and same_path(tab["file_path"], path)
         previous = path.read_bytes() if existing else None
         if same and (previous is None or fingerprint(previous) != tab["digest"]):
-            raise OSError("Файл изменён или удалён вне редактора. Сохраните копию под другим именем.")
+            raise OSError(t("Файл изменён или удалён вне редактора. Сохраните копию под другим именем."))
         encoding, bom = ("utf-8", b"") if utf8 else (tab["encoding"], tab["bom"])
         if same and not tab["modified"] and not utf8:
             return
         try:
             data = encoded_text(tab, encoding, bom)
         except UnicodeEncodeError as exc:
-            raise ValueError(f"Новые символы не помещаются в {ENCODINGS[encoding]}. "
-                             "Выберите «Файл → Сохранить как UTF-8…».") from exc
+            raise ValueError(t("Новые символы не помещаются в {}. Сохраните как UTF-8.", ENCODINGS[encoding])) from exc
         if auto and previous is not None:
             self.editor.autosave_manager.backup(path, previous)
         # Во время кодирования и резервирования файл могли изменить извне.
         if existing != path.exists() or (existing and path.read_bytes() != previous):
-            raise OSError("Файл изменился во время записи. Сохраните отдельную копию.")
+            raise OSError(t("Файл изменился во время записи. Сохраните отдельную копию."))
         atomic_write(path, data)
+        if not auto:
+            self.editor.note_recent(path)
+        tab.pop("untitled", None)
+        self.editor.recovery.forget(tab)
         tab.update(file_path=str(path), name=path.name, encoding=encoding, bom=bom,
                    digest=fingerprint(data), modified=False)
         tab["text_edit"].document().setModified(False)
         self.editor.refresh_tab(tab)
         self.editor.autosave_manager.remove_draft(tab)
 
-    def print_file(self):
+    def print_document(self):
+        # No gutter, search marks, dark theme, or selected-text clipping in the output.
         edit = self.editor.get_current_text_edit()
-        if edit is None:
-            return
-        printer = QPrinter()
+        doc = QTextDocument()
+        doc.setDefaultFont(self.editor.editor_commands.base_font)
+        options = doc.defaultTextOption()
+        options.setTabStopDistance(edit.tabStopDistance())
+        doc.setDefaultTextOption(options)
+        doc.setPlainText(raw_text(edit))
+        return doc
+
+    def print_file(self):
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         dialog = QPrintDialog(printer, self.editor)
-        if dialog.exec() == QPrintDialog.DialogCode.Accepted:
-            try:
-                edit.print(printer)
-            except (OSError, RuntimeError) as exc:
-                QMessageBox.critical(self.editor, "Не удалось напечатать документ", str(exc))
+        try:
+            if dialog.exec() == QPrintDialog.DialogCode.Accepted:
+                self.print_document().print(printer)
+        except (OSError, RuntimeError) as exc:
+            QMessageBox.critical(self.editor, t("Не удалось напечатать документ"), str(exc))
+        finally:
+            dialog.deleteLater()
+
+    def preview(self):
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        doc = self.print_document()
+        dialog = QPrintPreviewDialog(printer, self.editor)
+        dialog.setWindowTitle(t("Предпросмотр печати…"))
+        dialog.resize(850, 690)
+        dialog.paintRequested.connect(doc.print)
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
+    def export_pdf(self, path=None):
+        if not path:
+            suggestion = Path(self.editor.get_current_tab_data()["name"]).stem + ".pdf"
+            path, _ = QFileDialog.getSaveFileName(self.editor, t("Экспорт в PDF…"), suggestion, "PDF (*.pdf)")
+        if not path:
+            return False
+        try:
+            path = Path(path)
+            if path.suffix.lower() != ".pdf":
+                path = Path(str(path) + ".pdf")
+                if path.exists():
+                    raise ValueError(t("Недопустимый путь PDF"))
+            if self.opened(path) or path.is_symlink():
+                raise ValueError(t("Недопустимый путь PDF"))
+            with TemporaryDirectory() as tmp:
+                target = Path(tmp) / "print.pdf"
+                printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+                printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+                printer.setOutputFileName(str(target))
+                self.print_document().print(printer)
+                del printer
+                data = target.read_bytes()
+                if not data.startswith(b"%PDF-") or not data.rstrip().endswith(b"%%EOF"):
+                    raise ValueError(t("Не удалось создать PDF"))
+                atomic_write(path, data)
+            self.editor.statusBar().showMessage(f"{t('Сохранено')} • {path.name}", 3500)
+            return True
+        except (OSError, RuntimeError, ValueError) as exc:
+            QMessageBox.critical(self.editor, t("Не удалось создать PDF"), str(exc))
+            return False

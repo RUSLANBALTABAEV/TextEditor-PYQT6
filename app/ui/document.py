@@ -1,5 +1,5 @@
 """Обычный текст с нумерацией видимых блоков."""
-from PyQt6.QtCore import Qt, QRect
+from PyQt6.QtCore import Qt, QRect, pyqtSignal
 from PyQt6.QtGui import QPainter, QColor, QTextFormat
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget, QTextEdit
 
@@ -27,9 +27,15 @@ class Gutter(QWidget):
 
 
 class DocumentEdit(QPlainTextEdit):
+    zoom_requested = pyqtSignal(int)
+    paths_dropped = pyqtSignal(list)
+
     def __init__(self, colors):
         super().__init__()
         self.colors = colors
+        self.matches = []
+        self.wheel_delta = 0
+        self.show_numbers = True
         self.gutter = Gutter(self)
         self.blockCountChanged.connect(self.update_gutter)
         self.updateRequest.connect(self.update_numbers)
@@ -51,6 +57,9 @@ class DocumentEdit(QPlainTextEdit):
 
     def update_gutter(self):
         width = 28 + max(2, len(str(self.blockCount()))) * self.fontMetrics().horizontalAdvance("9")
+        self.gutter.setVisible(self.show_numbers)
+        if not self.show_numbers:
+            width = 0
         self.setViewportMargins(width, 0, 0, 0)
         self.gutter.setGeometry(0, 0, width, self.contentsRect().height())
         self.gutter.update()
@@ -71,5 +80,46 @@ class DocumentEdit(QPlainTextEdit):
         selection.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
         selection.cursor = self.textCursor()
         selection.cursor.clearSelection()
-        self.setExtraSelections([selection])
+        self.setExtraSelections([selection, *self.matches])
         self.gutter.update()
+
+    def wheelEvent(self, event):
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.wheel_delta += event.angleDelta().y() or event.pixelDelta().y()
+            steps = int(self.wheel_delta / 120)
+            if steps:
+                self.wheel_delta -= 120 * steps
+                self.zoom_requested.emit(steps)
+            event.accept()
+        else:
+            super().wheelEvent(event)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            accept_files(event)
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasUrls():
+            accept_files(event)
+        else:
+            super().dragMoveEvent(event)
+
+    def dropEvent(self, event):
+        if event.mimeData().hasUrls():
+            paths = accept_files(event)
+            if paths:
+                self.paths_dropped.emit(paths)
+        else:
+            super().dropEvent(event)
+
+
+def accept_files(event):
+    paths = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
+    if paths and event.possibleActions() & Qt.DropAction.CopyAction:
+        event.setDropAction(Qt.DropAction.CopyAction)
+        event.accept()
+        return paths
+    event.ignore()
+    return []

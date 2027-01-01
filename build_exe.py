@@ -101,7 +101,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build and test TextEditor")
     parser.add_argument("--native", action="store_true", help="Allow Linux builds on Linux")
     parser.add_argument("--installer", action="store_true",
-                        help="Also build the Russian per-user Windows setup EXE with NSIS")
+                        help="Also build the multilingual per-user Windows setup EXE with NSIS")
     args = parser.parse_args()
     try:
         build(args.native, installer=args.installer)

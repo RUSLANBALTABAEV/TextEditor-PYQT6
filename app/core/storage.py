@@ -1,4 +1,5 @@
 """Общие операции с байтами. Для текстовых файлов учитываем BOM и концы строк."""
+from app.i18n import t
 import codecs
 import hashlib
 from pathlib import Path
@@ -30,7 +31,7 @@ def atomic_write(path, data):
         # все данные, даже если ОС записала лишь часть. Не публикуем такой файл.
         written = f.write(data)
         if written != len(data) or not f.flush() or f.size() != len(data):
-            raise OSError(f"Неполная запись файла {path}. Оригинал не заменён.")
+            raise OSError(t("Неполная запись файла {}. Оригинал не заменён.", path))
     except BaseException:
         f.cancelWriting()
         raise
@@ -41,7 +42,7 @@ def atomic_write(path, data):
 def read_text(data, preferred=None):
     bom = b""
     if preferred and preferred not in ENCODINGS:
-        raise ValueError("Неизвестная кодировка")
+        raise ValueError(t("Неизвестная кодировка"))
     choices = (preferred,) if preferred else ("utf-8", "cp1251", "cp1252", "latin-1")
     for name, mark in BOMS.items():
         if data.startswith(mark):
@@ -56,7 +57,7 @@ def read_text(data, preferred=None):
             if encoding == choices[-1]:
                 raise
     if "\x00" in text:
-        raise ValueError("Обнаружены нулевые байты. Файл не открыт как текст.")
+        raise ValueError(t("Обнаружены нулевые байты. Файл не открыт как текст."))
     pairs = text.count("\r\n")
     counts = {"\r\n": pairs, "\n": text.count("\n") - pairs, "\r": text.count("\r") - pairs}
     newline = max(counts, key=counts.get) if any(counts.values()) else "\n"

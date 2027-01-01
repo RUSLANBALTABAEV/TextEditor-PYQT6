@@ -1,4 +1,4 @@
-"""Дополнительные проверки 3.5. Данные, настройки и результаты сборки изолированы."""
+"""Дополнительные проверки 3.6. Данные, настройки и результаты сборки изолированы."""
 import codecs
 import json
 import sys
@@ -331,7 +331,7 @@ class BuildRegression(unittest.TestCase):
             build_exe.make_version_file(path)
             data = path.read_text(encoding="utf-8")
             compile(data, str(path), "eval")
-            self.assertIn("filevers=(3, 5, 0, 0)", data)
+            self.assertIn("filevers=(3, 6, 0, 0)", data)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtSvg import QSvgRenderer
 
 PATHS = {
+    "reopen": "M4 11a8 8 0 1 1 1 6 M4 5v6h6 M12 8v5l4 2",
+    "save_all": "M3 7v14h14 M7 3h11l3 3v11H7Z M11 3v5h6V3 M11 17v-5h6v5",
+    "settings": "M10 3h4l1 3 3-1 2 3-2 3 3 2-2 4-3-1-2 2v3h-4v-3l-2-2-3 1-2-4 3-2-2-3 2-3 3 1Z M12 9a3 3 0 1 0 .01 0",
     "new": "M5 3h9l5 5v13H5Z M14 3v6h5 M8 14h8 M12 10v8",
     "open": "M3 17V5h7l2 3h8v3 M3 19l3-8h16l-3 8Z",
     "save": "M4 3h13l4 4v14H4Z M8 3v6h8V3 M8 21v-8h9v8",

@@ -4,7 +4,9 @@ import tempfile
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
+from app.core.instance import Instance
+from app.i18n import t
 
 from app import __version__
 from app.qt_checks import prepare_qt_checks
@@ -47,6 +49,13 @@ def smoke_test(app):
             return 4
         if path.read_text(encoding="utf-8") != "Готово":
             return 5
+        if not editor.file_manager.export_pdf(root / "test.pdf"):
+            return 11
+        if not (root / "test.pdf").read_bytes().startswith(b"%PDF-"):
+            return 12
+        for language in ("uz", "en", "ru"):
+            editor.language = language
+            editor.apply_preferences()
         QTimer.singleShot(100, editor.close)
         QTimer.singleShot(5000, lambda: app.exit(6))
         return app.exec()
@@ -61,11 +70,30 @@ def main():
     app.setApplicationVersion(__version__)
     if checking:
         return smoke_test(app)
-    editor = TextEditorApp()
-    for path in sys.argv[1:]:
-        editor.file_manager.open_file(path)
-    editor.show()
-    return app.exec()
+    folder = Path.home() / ".texteditor" / __version__
+    try:
+        instance = Instance(folder)
+        if not instance.start(sys.argv[1:]):
+            return 0
+    except OSError as exc:
+        QMessageBox.critical(None, APP_TITLE, t("Закройте другой экземпляр TextEditor и повторите попытку.")
+                             + "\n" + str(exc))
+        return 1
+    try:
+        editor = TextEditorApp(profile=folder)
+        def open_requested(paths):
+            if editor.isMinimized():
+                editor.showNormal()
+            editor.open_paths(paths)
+            editor.raise_()
+            editor.activateWindow()
+        instance.requested.connect(open_requested)
+        editor.show()
+        editor.open_paths(sys.argv[1:])
+        QTimer.singleShot(0, lambda: editor.recovery.offer(startup=True))
+        return app.exec()
+    finally:
+        instance.stop()
 
 
 if __name__ == "__main__":

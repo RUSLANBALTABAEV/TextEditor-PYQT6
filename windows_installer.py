@@ -60,7 +60,7 @@ def compiler_path(workspace):
     else:
         print("Downloading portable NSIS 3.13 from SourceForge for this build only...", flush=True)
         try:
-            with urlopen(Request(NSIS_URL, headers={"User-Agent": "TextEditor-Build/3.5"}),
+            with urlopen(Request(NSIS_URL, headers={"User-Agent": "TextEditor-Build/3.6"}),
                          timeout=45) as response:
                 if not response.geturl().lower().startswith("https://"):
                     raise OSError("The mirror did not use HTTPS")

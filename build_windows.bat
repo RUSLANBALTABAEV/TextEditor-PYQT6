@@ -7,7 +7,7 @@ set "PYTHONPATH="
 set "PYTHONHOME="
 set "ENV_DIR=.venv-build"
 set "PY=%ENV_DIR%\Scripts\python.exe"
-echo TextEditor 3.5 - Windows x64
+echo TextEditor 3.6 - Windows x64
 if exist "%PY%" goto check
 py -3.12 -c "import sys" >nul 2>&1
 if errorlevel 1 goto fallback
@@ -26,7 +26,7 @@ if /i "%~1"=="--installer" goto setup
 goto ready
 :setup
 "%PY%" -B build_exe.py --installer || goto failed
-echo Ready: dist\TextEditor-3.5-x64-Setup.exe
+echo Ready: dist\TextEditor-3.6-x64-Setup.exe
 :ready
 echo Ready: dist\TextEditor.exe
 popd

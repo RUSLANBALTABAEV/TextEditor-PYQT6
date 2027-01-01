@@ -1,2 +1,2 @@
 """TextEditor for desktop."""
-__version__ = "3.5"
+__version__ = "3.6"

@@ -17,7 +17,7 @@ class ToolbarManager:
         brand = QLabel(APP_TITLE)
         brand.setObjectName("brand")
         bar.addWidget(brand)
-        for group in ("new open save", "undo redo", "cut copy paste", "find replace",
+        for group in ("new open save save_all", "undo redo", "cut copy paste", "find replace",
                       "minus plus", "print"):
             bar.addSeparator()
             for key in group.split():
@@ -26,6 +26,8 @@ class ToolbarManager:
         stretch.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         bar.addWidget(stretch)
         bar.addAction(self.editor.menu_manager.actions["tab"])
+        bar.addSeparator()
+        bar.addAction(self.editor.menu_manager.actions["settings"])
 
     def refresh_icons(self, colors):
         for key, action in self.editor.menu_manager.actions.items():

@@ -1,3 +1,4 @@
+from app.i18n import t
 from datetime import datetime
 
 from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo
@@ -55,7 +56,8 @@ class EditorCommands:
         mode = QPlainTextEdit.LineWrapMode
         edit.setLineWrapMode(mode.WidgetWidth if self.editor.word_wrap else mode.NoWrap)
         edit.setFont(self.font)
-        edit.setTabStopDistance(4 * edit.fontMetrics().horizontalAdvance(" "))
+        edit.setTabStopDistance(self.editor.tab_size * edit.fontMetrics().horizontalAdvance(" "))
+        edit.show_numbers = self.editor.show_numbers
         edit.update_gutter()
 
     def refresh_all(self):
@@ -83,7 +85,7 @@ class EditorCommands:
             if dialog.exec() == QDialog.DialogCode.Accepted:
                 chosen = dialog.selectedFont()
                 if not 1 <= chosen.pointSizeF() <= 512:
-                    QMessageBox.information(self.editor, "Шрифт", "Выберите размер от 1 до 512 пунктов.")
+                    QMessageBox.information(self.editor, t("Шрифт"), t("Выберите размер от 1 до 512 пунктов."))
                     return
                 self.base_font = QFont(chosen)
                 self.zoom_reset()
@@ -106,6 +108,7 @@ class EditorCommands:
 
     def show_statistics(self):
         text = raw_text(self.current())
-        QMessageBox.information(self.editor, "Статистика документа",
-            f"Строк   {self.current().blockCount()}\nСлов   {len(text.split())}\n"
-            f"Символов   {len(text)}\nБез пробельных символов   {sum(not c.isspace() for c in text)}")
+        stats = (("Строк", self.current().blockCount()), ("Слов", len(text.split())),
+                 ("Символов", len(text)), ("Без пробельных символов", sum(not c.isspace() for c in text)))
+        QMessageBox.information(self.editor, t("Статистика документа"),
+                                "\n".join(f"{t(key)}   {n}" for key, n in stats))

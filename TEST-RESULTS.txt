@@ -1,3 +1,65 @@
+TextEditor 3.6    Linux x86-64    2027-01-01
+QT_QPA_PLATFORM=offscreen   python -X faulthandler -m unittest discover -v
+Results at default Qt scale. No Windows runtime is present on the build host.
+
+test_all_tabs_navigation (test_36.Release36.test_all_tabs_navigation) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_broken_snapshot_preserved (test_36.Release36.test_broken_snapshot_preserved) ... ok
+test_cancel_close_keeps_snapshot (test_36.Release36.test_cancel_close_keeps_snapshot) ... ok
+test_cancel_close_others (test_36.Release36.test_cancel_close_others) ... ok
+test_cancel_long_search (test_36.Release36.test_cancel_long_search) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_close_button_after_reorder (test_36.Release36.test_close_button_after_reorder) ... ok
+test_disable_recent (test_36.Release36.test_disable_recent) ... ok
+test_drop_files_on_editor (test_36.Release36.test_drop_files_on_editor) ... This plugin does not support propagateSizeHints()
+ok
+test_failed_save_keeps_snapshot (test_36.Release36.test_failed_save_keeps_snapshot) ... ok
+test_fullscreen_escape (test_36.Release36.test_fullscreen_escape) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_go_line_unicode (test_36.Release36.test_go_line_unicode) ... ok
+test_installer_shell_cleanup (test_36.Release36.test_installer_shell_cleanup) ... ok
+test_instance_passes_unicode_path (test_36.Release36.test_instance_passes_unicode_path) ... ok
+test_invalid_preferences (test_36.Release36.test_invalid_preferences) ... ok
+test_killed_process_recovery (test_36.Release36.test_killed_process_recovery) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_languages (test_36.Release36.test_languages) ... ok
+test_matches_and_cleanup (test_36.Release36.test_matches_and_cleanup) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_narrow_search (test_36.Release36.test_narrow_search) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_open_many (test_36.Release36.test_open_many) ... ok
+test_pdf_blocks_open_file (test_36.Release36.test_pdf_blocks_open_file) ... ok
+test_pdf_failure_preserves_original (test_36.Release36.test_pdf_failure_preserves_original) ... ok
+test_pdf_multilingual (test_36.Release36.test_pdf_multilingual) ... ok
+test_preferences_cancel (test_36.Release36.test_preferences_cancel) ... ok
+test_preferences_persist (test_36.Release36.test_preferences_persist) ... ok
+test_preferences_reset (test_36.Release36.test_preferences_reset) ... ok
+test_print_preview (test_36.Release36.test_print_preview) ... This plugin does not support propagateSizeHints()
+ok
+test_recent_limited_and_clear (test_36.Release36.test_recent_limited_and_clear) ... ok
+test_remote_url_ignored (test_36.Release36.test_remote_url_ignored) ... ok
+test_reopen_named_context (test_36.Release36.test_reopen_named_context) ... ok
+test_reopen_untitled (test_36.Release36.test_reopen_untitled) ... ok
+test_replace_many_and_undo (test_36.Release36.test_replace_many_and_undo) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_save_all_cancel (test_36.Release36.test_save_all_cancel) ... ok
+test_save_all_reordered (test_36.Release36.test_save_all_reordered) ... ok
+test_session_cursor (test_36.Release36.test_session_cursor) ... ok
+test_snapshot_after_save (test_36.Release36.test_snapshot_after_save) ... ok
+test_snapshot_disable_and_clear (test_36.Release36.test_snapshot_disable_and_clear) ... ok
+test_system_theme_and_override (test_36.Release36.test_system_theme_and_override) ... ok
+test_undo_removes_snapshot (test_36.Release36.test_undo_removes_snapshot) ... ok
+test_version (test_36.Release36.test_version) ... ok
+test_wheel_zoom (test_36.Release36.test_wheel_zoom) ... ok
 test_all_themes_override_opposite_system_colors (test_appearance.AppearanceTests.test_all_themes_override_opposite_system_colors) ... This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
@@ -125,6 +187,36 @@ test_25_restore_theme (test_texteditor.EditorChecks.test_25_restore_theme)
 25. После перезапуска выбранная тема применяется к окну ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 1.818s
+Ran 109 tests in 5.326s
 
 OK
+
+QT_SCALE_FACTOR=1.25
+Ran 109 tests in 5.150s
+
+OK
+
+QT_SCALE_FACTOR=1.5
+Ran 109 tests in 4.862s
+
+OK
+
+QT_SCALE_FACTOR=2
+Ran 109 tests in 4.710s
+
+OK
+
+Linux PyInstaller build from extracted project
+No broken requirements found.
+Python 3.12.16, PyQt 6.7.0, Qt 6.7.3
+Ran 109 tests in 5.023s
+OK
+OK - TextEditor 3.6 - dist/TextEditor
+
+NSIS compilation test only. Previous Windows executable used as input.
+Command line defined: "APPVERSION=3.6"
+Command line defined: "VERSION4=3.6.0.0"
+Output: "TextEditor-3.6-x64-Setup.exe"
+Install: 6 pages (384 bytes), 4 sections (1 required) (131168 bytes), 642 instructions (17976 bytes), 2171 strings (25556 bytes), 3 language tables (1218 bytes).
+Uninstall: 3 pages (256 bytes), 1 section (32792 bytes), 345 instructions (9660 bytes), 1449 strings (13770 bytes), 3 language tables (882 bytes).
+Total size:                 35195874 / 35206496 bytes (99.9%)

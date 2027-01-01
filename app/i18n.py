@@ -1,0 +1,231 @@
+"""Application messages. Qt's native file/print dialogs follow the operating system."""
+from pathlib import Path
+from PyQt6.QtCore import QTranslator, QLibraryInfo, QLocale
+from PyQt6.QtWidgets import QApplication
+
+LANGUAGES = {"ru": "Русский", "en": "English", "uz": "O‘zbekcha"}
+_language = "ru"
+_MESSAGES = """
+Файл|File|Fayl
+Новый|New|Yangi
+Открыть…|Open…|Ochish…
+Открыть в кодировке…|Open with encoding…|Kodlashni tanlab ochish…
+Недавние документы|Recent documents|Oxirgi hujjatlar
+Список пуст|No recent files|Ro‘yxat bo‘sh
+Очистить список|Clear list|Ro‘yxatni tozalash
+Сохранить|Save|Saqlash
+Сохранить как…|Save as…|Boshqa nom bilan saqlash…
+Сохранить как UTF-8…|Save as UTF-8…|UTF-8 formatida saqlash…
+Сохранить всё|Save all|Barchasini saqlash
+Новая вкладка|New tab|Yangi varaq
+Закрыть вкладку|Close tab|Varaqni yopish
+Закрыть остальные|Close other tabs|Qolgan varaqlarni yopish
+Вернуть закрытую вкладку|Reopen closed tab|Yopilgan varaqni qayta ochish
+Дублировать|Duplicate|Nusxasini yaratish
+Копировать путь|Copy path|Fayl yo‘lini nusxalash
+Открыть папку|Open folder|Jildni ochish
+Автосохранение|Autosave|Avtomatik saqlash
+Интервал автосохранения…|Autosave interval…|Saqlash oralig‘i…
+Открывать прежние файлы при запуске|Reopen files on startup|Ishga tushganda oldingi fayllarni ochish
+Восстановить черновик…|Open draft…|Qoralamani tiklash…
+Открыть резервную копию…|Open backup…|Zaxira nusxani ochish…
+Аварийное восстановление…|Crash recovery…|Hujjatlarni tiklash…
+Очистить локальные копии…|Clear local copies…|Mahalliy nusxalarni tozalash…
+Предпросмотр печати…|Print preview…|Chop etishni ko‘rib chiqish…
+Экспорт в PDF…|Export to PDF…|PDF formatida saqlash…
+Печать…|Print…|Chop etish…
+Выход|Exit|Chiqish
+Правка|Edit|Tahrir
+Отменить|Undo|Bekor qilish
+Повторить|Redo|Qaytarish
+Вырезать|Cut|Kesish
+Копировать|Copy|Nusxalash
+Вставить|Paste|Joylash
+Выделить всё|Select all|Barchasini tanlash
+Найти|Find|Topish
+Найти…|Find…|Topish…
+Заменить…|Replace…|Almashtirish…
+Найти далее|Find next|Keyingisini topish
+Найти ранее|Find previous|Oldingisini topish
+Искать во всех вкладках|Search all tabs|Barcha varaqlarda qidirish
+Перейти к строке…|Go to line…|Satrga o‘tish…
+Номер строки|Line number|Satr raqami
+Формат|Format|Format
+Перенос строк|Word wrap|Satrlarni o‘rash
+Шрифт…|Font…|Shrift…
+Тема|Theme|Mavzu
+Системная|System|Tizim
+Светлая|Light|Yorug‘
+Тёмная|Dark|Qorong‘i
+Синяя|Blue|Ko‘k
+Вид|View|Ko‘rinish
+Увеличить|Zoom in|Kattalashtirish
+Уменьшить|Zoom out|Kichraytirish
+Сбросить масштаб|Reset zoom|Masshtabni tiklash
+Во весь экран|Full screen|To‘liq ekran
+Инструменты|Tools|Asboblar
+Статистика|Statistics|Statistika
+Вставить дату и время|Insert date and time|Sana va vaqtni kiritish
+Настройки…|Settings…|Sozlamalar…
+Справка|Help|Yordam
+О программе|About|Dastur haqida
+Лицензионное соглашение…|License agreement…|Litsenziya shartnomasi…
+Лицензионное соглашение|License agreement|Litsenziya shartnomasi
+Лицензия исходного кода|Source code license|Manba kodi litsenziyasi
+Текст лицензии|License text|Litsenziya matni
+Не удалось прочитать LICENSE.txt. Проверьте комплектность поставки.|Cannot read LICENSE.txt. Check your installation.|LICENSE.txt fayli ochilmadi. O‘rnatishni tekshiring.
+Исходное уведомление хранится в NOTICE.txt. У Qt и PyQt6 свои лицензии.|The original notice is in NOTICE.txt. Qt and PyQt6 have separate licenses.|Asl xabarnoma NOTICE.txt faylida. Qt va PyQt6 alohida litsenziyalarga ega.
+Скопировать|Copy|Nusxalash
+Скопировано|Copied|Nusxalandi
+Закрыть|Close|Yopish
+Выбор шрифта|Choose font|Shriftni tanlash
+Пример шрифта|Font sample|Shrift namunasi
+Применить|Apply|Qo‘llash
+Шрифт|Font|Shrift
+Выберите размер от 1 до 512 пунктов.|Choose a size from 1 to 512 points.|1 dan 512 gacha o‘lchamni tanlang.
+Интервал в минутах|Interval in minutes|Oraliq (daqiqa)
+Текстовый редактор на Python и PyQt6|Text editor built with Python and PyQt6|Python va PyQt6 asosidagi matn muharriri
+Горячие клавиши|Keyboard shortcuts|Tezkor tugmalar
+Статистика документа|Document statistics|Hujjat statistikasi
+Строк|Lines|Satrlar
+Слов|Words|So‘zlar
+Символов|Characters|Belgilar
+Без пробельных символов|Excluding whitespace|Bo‘sh joylarsiz
+Стр.|Ln|Satr
+Столб.|Col|Ustun
+мин|min|daq
+Автосохранение выкл.|Autosave off|Avtosaqlash o‘chiq
+Новый документ|New document|Yangi hujjat
+Сохранение|Save changes|Saqlash
+Сохранить изменения в документе «{}»?|Save changes to “{}”?|«{}» hujjatidagi o‘zgarishlar saqlansinmi?
+Закрыть без сохранения настроек?|Close without saving settings?|Sozlamalarni saqlamasdan yopilsinmi?
+Очистка копий|Clear copies|Nusxalarni tozalash
+Удалить резервные копии, черновики и аварийные снимки? Открытые документы сохранятся.|Delete backups, drafts and recovery snapshots? Open documents will stay open.|Zaxira nusxalar, qoralamalar va tiklash fayllari o‘chirilsinmi? Ochiq hujjatlar qoladi.
+Локальные копии очищены|Local copies cleared|Mahalliy nusxalar tozalandi
+Не удалось очистить копии|Could not clear copies|Nusxalarni tozalab bo‘lmadi
+Не удалось сохранить настройки|Cannot save settings|Sozlamalarni saqlab bo‘lmadi
+Сессия недоступна. Загружены стандартные настройки.|Session unavailable. Defaults loaded.|Seans mavjud emas. Standart sozlamalar yuklandi.
+Не удалось восстановить файлов — {}|Files not restored — {}|Tiklanmagan fayllar — {}
+Есть аварийные черновики. Файл → Восстановить черновик…|Drafts available. File → Open draft…|Qoralamalar mavjud. Fayl → Qoralamani tiklash…
+Открыть копию как новый документ|Open a copy as a new document|Nusxani yangi hujjat sifatida ochish
+Резервные копии|Backups|Zaxira nusxalar
+Черновики|Drafts|Qoralamalar
+Не удалось прочитать копию|Cannot read copy|Nusxani o‘qib bo‘lmadi
+Не удалось убрать черновик|Cannot remove draft|Qoralamani o‘chirib bo‘lmadi
+Ошибка автосохранения|Autosave failed|Avtomatik saqlash xatosi
+Кодировка файла|File encoding|Fayl kodlashi
+Открыть|Open|Ochish
+Обычный файл не найден — {}|Regular file not found — {}|Oddiy fayl topilmadi — {}
+Не удалось открыть файл|Cannot open file|Faylni ochib bo‘lmadi
+Сохранено|Saved|Saqlandi
+Не удалось сохранить файл|Cannot save file|Faylni saqlab bo‘lmadi
+Этот путь открыт в другой вкладке. Выберите другое имя.|This file is open in another tab. Choose a different name.|Fayl boshqa varaqda ochiq. Boshqa nom tanlang.
+Путь не является обычным файлом — {}|Not a regular file — {}|Oddiy fayl emas — {}
+Файл изменён или удалён вне редактора. Сохраните копию под другим именем.|File changed or deleted outside the editor. Save a copy under another name.|Fayl tashqarida o‘zgargan yoki o‘chirilgan. Nusxasini boshqa nom bilan saqlang.
+Новые символы не помещаются в {}. Сохраните как UTF-8.|Some characters cannot be encoded as {}. Save as UTF-8.|Ayrim belgilar {} kodlashiga mos emas. UTF-8 sifatida saqlang.
+Файл изменился во время записи. Сохраните отдельную копию.|File changed during save. Save a separate copy.|Saqlash paytida fayl o‘zgardi. Alohida nusxa saqlang.
+Не удалось напечатать документ|Printing failed|Chop etib bo‘lmadi
+Не удалось создать PDF|PDF export failed|PDF yaratib bo‘lmadi
+Недопустимый путь PDF|Choose a separate PDF file|PDF uchun alohida fayl tanlang
+Неполная запись файла {}. Оригинал не заменён.|Incomplete write to {}. Original preserved.|{} to‘liq yozilmadi. Asl fayl saqlandi.
+Неизвестная кодировка|Unknown encoding|Noma’lum kodlash
+Обнаружены нулевые байты. Файл не открыт как текст.|Null bytes detected. Cannot open as text.|Nol baytlar topildi. Matn sifatida ochilmadi.
+Текстовые файлы|Text files|Matn fayllari
+Все файлы|All files|Barcha fayllar
+Текст для поиска|Search text|Qidiruv matni
+Назад|Previous|Oldingi
+Учитывать регистр|Match case|Katta-kichik harflar
+Целые слова|Whole words|Butun so‘zlar
+Все вкладки|All tabs|Barcha varaqlar
+Новый текст|Replacement|Yangi matn
+Заменить|Replace|Almashtirish
+Заменить все|Replace all|Barchasini almashtirish
+Заменить во всех вкладках?|Replace in all tabs?|Barcha varaqlarda almashtirilsinmi?
+Текст не найден|No matches|Topilmadi
+Выполнено замен — {}|Replacements — {}|Almashtirishlar — {}
+Совпадений|Matches|Mosliklar
+Настройки|Settings|Sozlamalar
+Общие|General|Umumiy
+Язык интерфейса|Interface language|Interfeys tili
+Оформление|Appearance|Ko‘rinish
+Показывать панель инструментов|Show toolbar|Asboblar panelini ko‘rsatish
+Показывать номера строк|Show line numbers|Satr raqamlarini ko‘rsatish
+Ширина табуляции|Tab width|Tabulyatsiya kengligi
+Файлы|Files|Fayllar
+Запоминать недавние документы|Remember recent documents|Oxirgi hujjatlarni eslab qolish
+Строки в новых документах|New document line endings|Yangi hujjatlarda satr oxiri
+Восстановление|Recovery|Tiklash
+Автоматически сохранять изменения в оригинал|Autosave changes to the original file|O‘zgarishlarni asl faylga avtomatik saqlash
+Аварийные копии каждые 10 секунд|Recovery copies every 10 seconds|Har 10 soniyada tiklash nusxalari
+Снимки хранятся локально без шифрования. После сбоя редактор предложит открыть их как отдельные документы.|Snapshots are stored locally without encryption. After a crash you can reopen them as separate documents.|Nusxalar qurilmada shifrlanmasdan saqlanadi. Nosozlikdan keyin ularni alohida hujjat sifatida ochish mumkin.
+По умолчанию|Defaults|Standart
+Отмена|Cancel|Bekor qilish
+Открыть найденные копии в новых вкладках? Количество — {}|Open recovered copies in new tabs? Found — {}|Tiklash nusxalari yangi varaqlarda ochilsinmi? Soni — {}
+Нет аварийных копий|No recovery copies|Tiklash nusxalari yo‘q
+Ошибка восстановления|Recovery error|Tiklash xatosi
+Ошибка создания аварийной копии|Cannot write recovery copy|Tiklash nusxasini yozib bo‘lmadi
+Восстановлено|Recovered|Tiklandi
+Не удалось удалить копию|Cannot remove copy|Nusxani o‘chirib bo‘lmadi
+Неправильный формат копии|Invalid recovery file|Tiklash fayli formati noto‘g‘ri
+Вкладка закрыта|Tab closed|Varaq yopildi
+Нет закрытых вкладок|No closed tabs|Yopilgan varaqlar yo‘q
+Закройте другой экземпляр TextEditor и повторите попытку.|Close the other TextEditor instance and try again.|TextEditor dasturining boshqa nusxasini yoping va qayta urinib ko‘ring.
+"""
+CATALOG = {ru: {"en": en, "uz": uz} for ru, en, uz in
+           (row.split("|") for row in _MESSAGES.strip().splitlines())}
+
+
+def t(source, *args):
+    text = CATALOG.get(source, {}).get(_language, source)
+    return text.format(*args) if args else text
+
+
+class UzbekQt(QTranslator):
+    labels = {
+        "Yes": "Ha", "No": "Yo‘q", "Cancel": "Bekor qilish", "Close": "Yopish",
+        "Apply": "Qo‘llash", "Save": "Saqlash", "Open": "Ochish", "Help": "Yordam",
+        "Font": "Shrift", "Font style": "Uslub", "Size": "O‘lcham",
+        "Strikeout": "Ustidan chizish", "Underline": "Tagiga chizish",
+        "Any": "Barchasi", "Effects": "Effektlar", "Sample": "Namuna", "Writing System": "Yozuv tizimi",
+        "Undo": "Bekor qilish", "Redo": "Qaytarish", "Cut": "Kesish",
+        "Copy": "Nusxalash", "Paste": "Joylash", "Delete": "O‘chirish",
+        "Select All": "Barchasini tanlash", "Print": "Chop etish",
+        "Page Setup": "Sahifa sozlamalari", "Print Preview": "Chop etish ko‘rinishi",
+        "Next page": "Keyingi sahifa", "Previous page": "Oldingi sahifa",
+        "Zoom in": "Kattalashtirish", "Zoom out": "Kichraytirish"
+    }
+
+    def isEmpty(self):
+        return False
+
+    def translate(self, context, sourceText, disambiguation=None, n=-1):
+        return self.labels.get((sourceText or "").replace("&", ""))
+
+
+def use_language(code):
+    global _language
+    app = QApplication.instance()
+    if code not in LANGUAGES:
+        code = "ru"
+    _language = code
+    if getattr(app, "_editor_language", None) == code:
+        return
+    old = getattr(app, "_editor_translator", None)
+    if old:
+        app.removeTranslator(old)
+        old.deleteLater()
+    translator = None
+    if code == "ru":
+        translator = QTranslator(app)
+        for folder in (Path(__file__).resolve().parents[1] / "translations",
+                       Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))):
+            if translator.load("qtbase_ru", str(folder)):
+                break
+    elif code == "uz":
+        translator = UzbekQt(app)
+    if translator:
+        app.installTranslator(translator)
+    app._editor_translator = translator
+    app._editor_ru = translator if code == "ru" and not translator.isEmpty() else None
+    app._editor_language = code
+    QLocale.setDefault(QLocale({"ru": "ru_RU", "en": "en_US", "uz": "uz_UZ"}[code]))

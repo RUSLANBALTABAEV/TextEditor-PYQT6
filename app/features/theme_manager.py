@@ -1,4 +1,5 @@
 """Палитра для всего окна и всех вкладок."""
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import QApplication
 
@@ -37,12 +38,16 @@ class ThemeManager:
         self.editor = editor
 
     def change_theme(self, name):
-        if name in THEMES:
+        if name in THEMES or name == "system":
             self.editor.theme = name
             self.apply_theme()
 
     def get_theme_colors(self):
-        return THEMES[self.editor.theme]
+        name = self.editor.theme
+        if name == "system":
+            dark = QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+            name = "dark" if dark else "light"
+        return THEMES[name]
 
     def apply_theme(self):
         w = self.editor
@@ -65,19 +70,20 @@ class ThemeManager:
         QMenuBar::item:selected, QMenu::item:selected, QToolButton:hover, QPushButton:hover {{
             background: {selection}; color: {ink};
         }}
-        QMenu {{ border: 1px solid {border}; padding: 5px; }}
-        QMenu::item {{ padding: 6px 26px; }}
+        QMenu {{ border: 1px solid {border}; border-radius: 9px; padding: 5px; }}
+        QMenu::item {{ padding: 5px 26px; border-radius: 5px; }}
         QMenu::separator {{ height: 1px; background: {border}; margin: 4px; }}
         QToolBar {{ padding: 6px 10px; spacing: 3px; border: none; background: {paper};
                    border-top: 1px solid {border}; border-bottom: 1px solid {border}; }}
         QToolBar::separator {{ background: {border}; width: 1px; margin: 6px 7px; }}
-        QToolButton {{ border: none; border-radius: 5px; padding: 6px; }}
+        QToolButton {{ border: none; border-radius: 7px; padding: 6px; }}
         QToolButton:pressed {{ background: {border}; }}
         QLabel#brand {{ color: {accent}; padding: 0 9px 0 5px; font-weight: bold; font-size: 16px; }}
         QTabWidget::pane {{ border: 0; border-top: 1px solid {border}; background: {paper}; }}
-        QTabBar::tab {{ padding: 9px 13px; border-top: 3px solid transparent; color: {ink};
-                         border-right: 1px solid {border}; min-width: 85px; }}
-        QTabBar::tab:selected {{ background: {paper}; border-top: 3px solid {accent}; color: {accent}; }}
+        QTabBar::tab {{ padding: 8px 14px; margin: 5px 1px 0 2px; color: {subtle};
+                         border-top-left-radius: 8px; border-top-right-radius: 8px;
+                         border-bottom: 2px solid transparent; min-width: 74px; }}
+        QTabBar::tab:selected {{ background: {paper}; border-bottom: 2px solid {accent}; color: {accent}; }}
         QTabBar::tab:!selected:hover {{ background: {row}; }}
         QPlainTextEdit, QLineEdit {{ background: {paper}; color: {ink}; selection-background-color: {selection};
                                     selection-color: {ink}; border: none; }}
@@ -115,7 +121,17 @@ class ThemeManager:
         QDialog QAbstractSpinBox QLineEdit {{ border: 0; padding: 0; min-height: 0; }}
         QDialog QComboBox:focus, QDialog QAbstractItemView:focus,
         QDialog QLineEdit:focus, QPushButton:focus {{ border-color: {accent}; }}
-        QDialog QPushButton {{ min-width: 74px; }}
+        QDialog QPushButton {{ min-width: 62px; }}
+        QDialog QTabWidget::pane {{ border: 1px solid {border}; border-radius: 7px; background: {paper}; }}
+        QToolButton#tabClose {{ background: transparent; color: {subtle}; padding: 0px;
+                               font-size: 17px; border-radius: 5px; }}
+        QToolButton#tabClose:hover {{ background: {selection}; color: {ink}; }}
+        QDialog QTabBar::tab {{ min-width: 0px; padding: 9px 12px; }}
+        QScrollBar:vertical {{ width: 13px; background: {paper}; }}
+        QScrollBar::handle:vertical {{ background: {border}; margin: 2px 3px; min-height: 24px; border-radius: 3px; }}
+        QScrollBar::handle:vertical:hover {{ background: {subtle}; }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
         QDialog QPushButton:disabled {{ color: {subtle}; }}
         QToolTip {{ background: {paper}; color: {ink}; border: 1px solid {border}; padding: 4px; }}
         """.format(**p))

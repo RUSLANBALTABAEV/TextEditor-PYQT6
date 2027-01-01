@@ -1,4 +1,5 @@
 """Один таймер, снимки прежней версии и отдельные аварийные черновики."""
+from app.i18n import t
 import time
 import uuid
 from pathlib import Path
@@ -51,13 +52,13 @@ class AutoSaveManager:
                 tab["draft"].unlink(missing_ok=True)
                 tab["draft"] = None
             except OSError as exc:
-                self.editor.statusBar().showMessage(f"Не удалось убрать черновик — {exc}")
+                self.editor.statusBar().showMessage(f"{t('Не удалось убрать черновик')} — {exc}")
 
     def recover(self, backup=False):
         folder = self.editor.backup_dir if backup else self.editor.draft_dir
         selected, _ = QFileDialog.getOpenFileName(
-            self.editor, "Открыть копию как новый документ", str(folder),
-            "Резервные копии (*.bak)" if backup else "Черновики (*.txt)")
+            self.editor, t("Открыть копию как новый документ"), str(folder),
+            t("Резервные копии") + " (*.bak)" if backup else t("Черновики") + " (*.txt)")
         if not selected:
             return
         try:
@@ -66,7 +67,7 @@ class AutoSaveManager:
             self.editor.new_tab(content=text, encoding=enc, bom=bom, newline=newline)
             self.editor.get_current_text_edit().document().setModified(True)
         except (OSError, ValueError) as exc:
-            QMessageBox.critical(self.editor, "Не удалось прочитать копию", str(exc))
+            QMessageBox.critical(self.editor, t("Не удалось прочитать копию"), str(exc))
 
     def autosave(self):
         w = self.editor
@@ -89,6 +90,6 @@ class AutoSaveManager:
                 except (OSError, ValueError, RuntimeError) as exc:
                     errors.append(f"{tab['name']} — {exc}")
             if errors:
-                w.statusBar().showMessage("Ошибка автосохранения • " + " | ".join(errors))
+                w.statusBar().showMessage(t("Ошибка автосохранения") + " • " + " | ".join(errors))
         finally:
             self.busy = False
