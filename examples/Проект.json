@@ -1,0 +1,7 @@
+{
+  "project": "TextEditor",
+  "version": "4.3",
+  "languages": ["Русский", "English", "O‘zbekcha"],
+  "notes": "Заметки.md",
+  "tasks": "Задачи.csv"
+}

@@ -20,6 +20,8 @@ class SessionManager:
                 tab = w.get_tab_data(i)
                 if tab and tab["file_path"]:
                     items.append({"file_path": tab["file_path"], "encoding": tab["encoding"],
+                                  "pinned": bool(tab.get("pinned")),
+                                  "bookmarks": sorted(tab["text_edit"].bookmarks),
                                   "position": tab["text_edit"].textCursor().position(),
                                   "active": w.tab_widget.currentIndex() == i})
         data = dict(tabs=items, theme=w.theme, auto_save_enabled=w.auto_save_enabled,
@@ -28,7 +30,7 @@ class SessionManager:
                     language=w.language, recent=w.recent_files if w.remember_recent else [],
                     remember_recent=w.remember_recent, recovery_enabled=w.recovery_enabled,
                     tab_size=w.tab_size, show_toolbar=w.show_toolbar, show_numbers=w.show_numbers,
-                    newline=w.newline)
+                    newline=w.newline,keep_versions=w.keep_versions)
         try:
             w.config_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             atomic_write(w.session_file, json.dumps(data, ensure_ascii=False, indent=2).encode())
@@ -60,7 +62,7 @@ class SessionManager:
             if data.get(attr) in allowed:
                 setattr(w, attr, data[attr])
         for attr in ("remember_files", "word_wrap", "remember_recent", "auto_save_enabled",
-                     "show_toolbar", "show_numbers", "recovery_enabled"):
+                     "show_toolbar", "show_numbers", "recovery_enabled", "keep_versions"):
             if type(data.get(attr)) is bool:
                 setattr(w, attr, data[attr])
         for attr, low, high in (("auto_save_interval", 60_000, 86_400_000), ("tab_size", 1, 16)):
@@ -85,6 +87,11 @@ class SessionManager:
                     encoding = None
                 if w.file_manager.open_file(path, encoding=encoding, quiet=True):
                     w.set_position(w.get_current_text_edit(), item.get("position"))
+                    edit = w.get_current_text_edit()
+                    if item.get("pinned") is True:
+                        w.space.pin(edit,True)
+                    if isinstance(item.get("bookmarks"),list):
+                        edit.bookmarks.update(n for n in item["bookmarks"] if type(n) is int and 0<=n<edit.blockCount())
                     if item.get("active") is True:
                         active = w.get_current_text_edit()
                 else:

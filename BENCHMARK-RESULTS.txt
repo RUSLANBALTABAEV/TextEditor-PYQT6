@@ -1,0 +1,29 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Linux x86_64 3.12.16 Qt 6.7.3 offscreen
+First window including imports 0.722 s, peak RSS 80.5 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+Log 100 MiB, first page 0.026 s, search through EOF 0.088 s, cancel 0.0054 s, peak RSS 90.2 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+Log 1024 MiB, first page 0.015 s, search through EOF 0.763 s, cancel 0.0123 s, peak RSS 90.4 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+100 tabs, edit, save, restore and compare 3.053 s, peak RSS 101.9 MiB
+PASS
+
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Linux x86_64 3.12.16 Qt 6.7.3 offscreen
+First window including imports 0.342 s, peak RSS 80.4 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+Log 100 MiB, first page 0.030 s, search through EOF 0.252 s, cancel 0.0173 s, peak RSS 90.1 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+Log 1024 MiB, first page 0.046 s, search through EOF 1.743 s, cancel 0.0128 s, peak RSS 90.5 MiB
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+100 tabs, edit, save, restore and compare 3.892 s, peak RSS 101.8 MiB
+PASS

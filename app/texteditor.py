@@ -1,5 +1,8 @@
 """Основное окно. Состояние документа привязано к виджету, независимо от его позиции."""
 import re
+from app.features.workbench import Workspace
+from app.features.extensions import Extensions
+from app.features.coding import configure_mode
 from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer, Qt
@@ -28,7 +31,7 @@ Button = QMessageBox.StandardButton
 
 
 class TextEditorApp(QMainWindow):
-    def __init__(self, *, profile=None):
+    def __init__(self, *, profile=None, safe=False):
         configure_ui()
         super().__init__()
         self.setObjectName("TextEditorApp")
@@ -42,6 +45,9 @@ class TextEditorApp(QMainWindow):
         self.backup_dir = self.config_dir / "backups"
         self.draft_dir = self.config_dir / "drafts"
         self.settings = QSettings(str(self.config_dir / "window.ini"), QSettings.Format.IniFormat)
+        self.keep_versions = False
+        self.safe = safe
+        self.extensions = Extensions(self,safe)
         self.tab_data = {}
         self.tab_counter = 0
         self.theme = "system"
@@ -77,7 +83,7 @@ class TextEditorApp(QMainWindow):
         layout = QVBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self.tab_widget)
+        self.space = Workspace(self, layout)
         layout.addWidget(self.search_replace_widget)
         self.setCentralWidget(central)
         self.menu_manager = MenuManager(self)
@@ -124,6 +130,7 @@ class TextEditorApp(QMainWindow):
         if not file_path:
             tab["untitled"] = self.tab_counter
         self.tab_data[edit] = tab
+        configure_mode(edit,name)
         edit.document().modificationChanged.connect(lambda changed: self.set_dirty(edit, changed))
         edit.textChanged.connect(lambda: self.queue_stats(edit))
         edit.cursorPositionChanged.connect(self.update_status)
@@ -140,7 +147,9 @@ class TextEditorApp(QMainWindow):
         self.tab_widget.setCurrentWidget(edit)
         self.refresh_tab(tab)
         edit.setFocus()
-        return index
+        if file_path:
+            self.space.watch()
+        return self.tab_widget.indexOf(edit)
 
     def set_dirty(self, edit, changed):
         tab = self.tab_data.get(edit)
@@ -159,10 +168,11 @@ class TextEditorApp(QMainWindow):
             if "close_button" in tab:
                 tab["close_button"].setToolTip(t("Закрыть вкладку") + " · " + tab["name"])
                 tab["close_button"].setAccessibleName(t("Закрыть вкладку") + " " + tab["name"])
-            self.tab_widget.setTabText(index, title.replace("&", "&&"))
+            label = ("◆ " if tab.get("pinned") else "") + title
+            self.tab_widget.setTabText(index, label.replace("&", "&&"))
             self.tab_widget.setTabToolTip(index, tab["file_path"] or t("Новый документ"))
             if self.get_current_text_edit() is edit:
-                self.setWindowTitle(f"{title} — {APP_TITLE}")
+                self.setWindowTitle(f"{title} — {APP_TITLE}" + (" · "+t("Безопасный режим") if self.safe else ""))
                 self.update_status()
 
     def get_current_text_edit(self):
@@ -178,12 +188,15 @@ class TextEditorApp(QMainWindow):
         tab = self.get_tab_data(index)
         if tab:
             self.refresh_tab(tab)
+            self.space.sync()
             self.search_replace_widget.schedule()
             if not tab["counts"]:
                 self.stats_timer.start(0)
 
     def queue_stats(self, edit):
         if edit in self.tab_data:
+            if self.space.markdown and edit is self.get_current_text_edit():
+                self.space.markdown.timer.start(200)
             self.tab_data[edit]["counts"] = None
             self.tab_data[edit].pop("snapshot_revision", None)
             self.search_replace_widget.schedule()
@@ -223,6 +236,9 @@ class TextEditorApp(QMainWindow):
         tab = self.get_tab_data(index)
         if not tab or self.closing:
             return
+        if tab.get("pinned"):
+            self.statusBar().showMessage(t("Сначала открепите вкладку."),3000)
+            return False
         self.closing = True
         try:
             if not self.confirm(tab):
@@ -240,6 +256,7 @@ class TextEditorApp(QMainWindow):
             self.tab_widget.removeTab(self.tab_widget.indexOf(edit))
             tab["close_button"].deleteLater()
             edit.deleteLater()
+            self.space.watch()
             if not self.tab_widget.count():
                 self.new_tab()
             self.get_current_text_edit().setFocus()
@@ -304,6 +321,8 @@ class TextEditorApp(QMainWindow):
         self.search_replace_widget.translate()
         self.toolbar_manager.toolbar.setWindowTitle(t("Инструменты"))
         self.toolbar_manager.toolbar.setVisible(self.show_toolbar)
+        self.space.translate()
+        self.menu_manager.versions_action.setChecked(self.keep_versions)
         self.menu_manager.history_action.setChecked(self.remember_files)
         self.menu_manager.wrap_action.setChecked(self.word_wrap)
         self.theme_manager.apply_theme()
@@ -370,7 +389,7 @@ class TextEditorApp(QMainWindow):
         for path in paths:
             if self.file_manager.open_file(path):
                 success = True
-        if (success and initial and not initial["file_path"] and not initial["modified"]
+        if (success and initial and not initial["file_path"] and not initial["modified"] and not initial.get("pinned")
                 and initial["text_edit"].document().isEmpty() and self.tab_widget.count() > 1
                 and initial["text_edit"] is not self.get_current_text_edit()):
             self.close_tab(self.tab_widget.indexOf(initial["text_edit"]))
@@ -391,7 +410,7 @@ class TextEditorApp(QMainWindow):
 
     def close_others(self, keep):
         for edit in list(self.tab_data):
-            if edit is not keep and not self.close_tab(self.tab_widget.indexOf(edit)):
+            if edit is not keep and not self.tab_data[edit].get("pinned") and not self.close_tab(self.tab_widget.indexOf(edit)):
                 return False
         return True
 

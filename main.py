@@ -1,5 +1,11 @@
 """Запуск TextEditor. Аргументы командной строки могут быть путями к файлам."""
 import sys
+sys.dont_write_bytecode = True
+
+if __name__ == "__main__" and sys.argv[1:] == ["--text-tool"]:
+    from app.worker import run
+    sys.exit(run())
+
 import tempfile
 from pathlib import Path
 
@@ -56,6 +62,15 @@ def smoke_test(app):
         for language in ("uz", "en", "ru"):
             editor.language = language
             editor.apply_preferences()
+        from app.features.extensions import worker_request
+        from app.features.coding import configure_mode
+        if worker_request(editor, "csv", ["one,two\nПривет,🙂"]) != [["one","two"],["Привет","🙂"]]:
+            return 13
+        configure_mode(editor.get_current_text_edit(),"test.py")
+        editor.space.split()
+        if editor.space.second.toPlainText()!="Готово":
+            return 14
+        editor.space.split()
         QTimer.singleShot(100, editor.close)
         QTimer.singleShot(5000, lambda: app.exit(6))
         return app.exec()
@@ -70,17 +85,21 @@ def main():
     app.setApplicationVersion(__version__)
     if checking:
         return smoke_test(app)
-    folder = Path.home() / ".texteditor" / __version__
+    args = sys.argv[1:]
+    safe = "--safe-mode" in args
+    if safe:
+        args.remove("--safe-mode")
+    folder = Path.home() / ".texteditor" / (__version__ + ("-safe" if safe else ""))
     try:
         instance = Instance(folder)
-        if not instance.start(sys.argv[1:]):
+        if not instance.start(args):
             return 0
     except OSError as exc:
         QMessageBox.critical(None, APP_TITLE, t("Закройте другой экземпляр TextEditor и повторите попытку.")
                              + "\n" + str(exc))
         return 1
     try:
-        editor = TextEditorApp(profile=folder)
+        editor = TextEditorApp(profile=folder, safe=safe)
         def open_requested(paths):
             if editor.isMinimized():
                 editor.showNormal()
@@ -89,7 +108,7 @@ def main():
             editor.activateWindow()
         instance.requested.connect(open_requested)
         editor.show()
-        editor.open_paths(sys.argv[1:])
+        editor.open_paths(args)
         QTimer.singleShot(0, lambda: editor.recovery.offer(startup=True))
         return app.exec()
     finally:

@@ -95,6 +95,15 @@ class ThemeManager:
         QStatusBar::item {{ border: none; }}
         QStatusBar QLabel {{ padding: 6px 14px; font-size: 12px; }}
         QLabel#auto {{ color: {accent}; }}
+        QDockWidget {{ color: {ink}; border: none; }}
+        QDockWidget::title {{ background: {panel}; color: {accent}; padding: 8px; }}
+        QDockWidget QTextBrowser, QTreeView, QTableView {{ background: {paper}; color: {ink};
+            border: 1px solid {border}; selection-background-color: {selection}; selection-color: {ink}; }}
+        QDockWidget QTreeView::item {{ min-height: 24px; padding: 0 3px; }}
+        QDockWidget QTreeView::item:hover {{ background: {row}; }}
+        QDockWidget QTextBrowser {{ padding: 12px; }}
+        QHeaderView::section {{ background: {panel}; color: {ink}; padding: 5px; border: 1px solid {border}; }}
+        QSplitter::handle {{ background: {border}; width: 3px; height: 3px; }}
         QDialog, QMessageBox, QInputDialog, QFontDialog {{ background: {panel}; color: {ink}; }}
         QCheckBox::indicator:unchecked {{ background: {paper}; border: 1px solid {subtle};
                                         width: 12px; height: 12px; border-radius: 2px; }}
@@ -137,6 +146,11 @@ class ThemeManager:
         """.format(**p))
         for edit in w.tab_data:
             edit.colors = p
+            if getattr(edit, "syntax", None):
+                edit.syntax.rehighlight()
             edit.highlight()
         w.menu_manager.themes[w.theme].setChecked(True)
         w.toolbar_manager.refresh_icons(p)
+        if w.space.second is not None:
+            w.space.second.colors = p
+            w.space.second.highlight()

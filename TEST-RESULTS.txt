@@ -1,7 +1,5 @@
-TextEditor 3.6    Linux x86-64    2027-01-01
-QT_QPA_PLATFORM=offscreen   python -X faulthandler -m unittest discover -v
-Results at default Qt scale. No Windows runtime is present on the build host.
-
+No broken requirements found.
+6.22.3
 test_all_tabs_navigation (test_36.Release36.test_all_tabs_navigation) ... This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 ok
@@ -60,6 +58,113 @@ test_system_theme_and_override (test_36.Release36.test_system_theme_and_override
 test_undo_removes_snapshot (test_36.Release36.test_undo_removes_snapshot) ... ok
 test_version (test_36.Release36.test_version) ... ok
 test_wheel_zoom (test_36.Release36.test_wheel_zoom) ... ok
+test_altered_metadata (test_43.Publisher.test_altered_metadata) ... ok
+test_cancel_before_commit (test_43.Publisher.test_cancel_before_commit) ... ok
+test_corrupted_same_size_does_not_replace_cached_package (test_43.Publisher.test_corrupted_same_size_does_not_replace_cached_package) ... ok
+test_installer_stages_before_replacing (test_43.Publisher.test_installer_stages_before_replacing) ... ok
+test_portable_not_setup (test_43.Publisher.test_portable_not_setup) ... ok
+test_prior_release_requires_explicit_maintenance (test_43.Publisher.test_prior_release_requires_explicit_maintenance) ... ok
+test_signed_offline_installation (test_43.Publisher.test_signed_offline_installation) ... ok
+test_transport_and_version (test_43.Publisher.test_transport_and_version) ... ok
+test_wrong_publisher (test_43.Publisher.test_wrong_publisher) ... ok
+test_folder_backup_and_legacy_codepage (test_43.SearchAndPaging.test_folder_backup_and_legacy_codepage) ... ok
+test_folder_cancel_and_excludes (test_43.SearchAndPaging.test_folder_cancel_and_excludes) ... ok
+test_folder_preview_unicode_mixed_eol (test_43.SearchAndPaging.test_folder_preview_unicode_mixed_eol) ... ok
+test_invalid_codepage_output_does_not_touch_file (test_43.SearchAndPaging.test_invalid_codepage_output_does_not_touch_file) ... ok
+test_limit_blocks_partial_replacement (test_43.SearchAndPaging.test_limit_blocks_partial_replacement) ... ok
+test_preflight_checks_all_before_any_write (test_43.SearchAndPaging.test_preflight_checks_all_before_any_write) ... ok
+test_preview_preserves_open_file (test_43.SearchAndPaging.test_preview_preserves_open_file) ... ok
+test_stream_crosses_read_chunk (test_43.SearchAndPaging.test_stream_crosses_read_chunk) ... ok
+test_utf16_surrogates_and_32_alignment (test_43.SearchAndPaging.test_utf16_surrogates_and_32_alignment) ... ok
+test_utf8_across_pages (test_43.SearchAndPaging.test_utf8_across_pages) ... ok
+test_balanced_split (test_43.Workbench.test_balanced_split) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_bookmarks_follow_insertions (test_43.Workbench.test_bookmarks_follow_insertions) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_child_process_csv_and_diff (test_43.Workbench.test_child_process_csv_and_diff) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_extensions_api_permission_and_lifecycle (test_43.Workbench.test_extensions_api_permission_and_lifecycle) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_external_change_reload (test_43.Workbench.test_external_change_reload) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_external_delete_reject_and_save_copy (test_43.Workbench.test_external_delete_reject_and_save_copy) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_folder_background_commit_and_version (test_43.Workbench.test_folder_background_commit_and_version) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_invalid_regexp_no_edits (test_43.Workbench.test_invalid_regexp_no_edits) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_json_utf16_offsets (test_43.Workbench.test_json_utf16_offsets) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_large_files_use_reader (test_43.Workbench.test_large_files_use_reader) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+ok
+test_lines_undo (test_43.Workbench.test_lines_undo) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_live_preview (test_43.Workbench.test_live_preview) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_markdown_heading_highlight (test_43.Workbench.test_markdown_heading_highlight) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_menu_translations (test_43.Workbench.test_menu_translations) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_pairs_and_indentation (test_43.Workbench.test_pairs_and_indentation) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_pin_close_persistence (test_43.Workbench.test_pin_close_persistence) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_preview_search_thread_and_cancel (test_43.Workbench.test_preview_search_thread_and_cancel) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_regexp_preview_cancel_and_apply (test_43.Workbench.test_regexp_preview_cancel_and_apply) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_settings_transfer_excludes_paths_and_malformed_values (test_43.Workbench.test_settings_transfer_excludes_paths_and_malformed_values) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_split_shares_text_and_undo (test_43.Workbench.test_split_shares_text_and_undo) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_split_switch_and_close (test_43.Workbench.test_split_switch_and_close) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_style_and_undo (test_43.Workbench.test_style_and_undo) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_tree_opens_selected_file (test_43.Workbench.test_tree_opens_selected_file) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_version_recovery_does_not_overwrite (test_43.Workbench.test_version_recovery_does_not_overwrite) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
+test_worker_failure_does_not_change_document (test_43.Workbench.test_worker_failure_does_not_change_document) ... This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+ok
 test_all_themes_override_opposite_system_colors (test_appearance.AppearanceTests.test_all_themes_override_opposite_system_colors) ... This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
@@ -97,6 +202,11 @@ test_reject_bad_tool_package (test_installer.InstallerTests.test_reject_bad_tool
 test_windows_loads_native_fonts (test_installer.InstallerTests.test_windows_loads_native_fonts) ... ok
 test_wrong_architecture (test_installer.InstallerTests.test_wrong_architecture) ... ok
 test_wrong_embedded_executable (test_installer.InstallerTests.test_wrong_embedded_executable) ... ok
+test_bundled_nsis_never_downloads (test_offline.OfflineKit.test_bundled_nsis_never_downloads) ... ok
+test_launcher_uses_active_environment_first (test_offline.OfflineKit.test_launcher_uses_active_environment_first) ... ok
+test_missing_nsis_without_network (test_offline.OfflineKit.test_missing_nsis_without_network) ... ok
+test_no_network_in_batch_install (test_offline.OfflineKit.test_no_network_in_batch_install) ... ok
+test_offline_wheel_hashes (test_offline.OfflineKit.test_offline_wheel_hashes) ... ok
 test_stale_binary_and_unrelated_files (test_regression.BuildRegression.test_stale_binary_and_unrelated_files) ... ok
 test_version_resource (test_regression.BuildRegression.test_version_resource) ... ok
 test_autosave_interval (test_regression.Regression.test_autosave_interval) ... ok
@@ -114,6 +224,7 @@ test_malformed_session (test_regression.Regression.test_malformed_session) ... o
 test_real_buttons (test_regression.Regression.test_real_buttons) ... This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
 ok
 test_real_three_byte_limit (test_regression.Regression.test_real_three_byte_limit) ... ok
 test_replace_empty_or_longer (test_regression.Regression.test_replace_empty_or_longer) ... ok
@@ -122,7 +233,6 @@ test_save_as_open_file (test_regression.Regression.test_save_as_open_file) ... o
 test_session_is_metadata_only (test_regression.Regression.test_session_is_metadata_only) ... ok
 test_short_write_preserves_original (test_regression.Regression.test_short_write_preserves_original) ... ok
 test_shortcuts (test_regression.Regression.test_shortcuts) ... This plugin does not support propagateSizeHints()
-This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
@@ -187,36 +297,9 @@ test_25_restore_theme (test_texteditor.EditorChecks.test_25_restore_theme)
 25. После перезапуска выбранная тема применяется к окну ... ok
 
 ----------------------------------------------------------------------
-Ran 109 tests in 5.326s
+Ran 158 tests in 10.324s
 
 OK
 
-QT_SCALE_FACTOR=1.25
-Ran 109 tests in 5.150s
-
-OK
-
-QT_SCALE_FACTOR=1.5
-Ran 109 tests in 4.862s
-
-OK
-
-QT_SCALE_FACTOR=2
-Ran 109 tests in 4.710s
-
-OK
-
-Linux PyInstaller build from extracted project
-No broken requirements found.
-Python 3.12.16, PyQt 6.7.0, Qt 6.7.3
-Ran 109 tests in 5.023s
-OK
-OK - TextEditor 3.6 - dist/TextEditor
-
-NSIS compilation test only. Previous Windows executable used as input.
-Command line defined: "APPVERSION=3.6"
-Command line defined: "VERSION4=3.6.0.0"
-Output: "TextEditor-3.6-x64-Setup.exe"
-Install: 6 pages (384 bytes), 4 sections (1 required) (131168 bytes), 642 instructions (17976 bytes), 2171 strings (25556 bytes), 3 language tables (1218 bytes).
-Uninstall: 3 pages (256 bytes), 1 section (32792 bytes), 345 instructions (9660 bytes), 1449 strings (13770 bytes), 3 language tables (882 bytes).
-Total size:                 35195874 / 35206496 bytes (99.9%)
+Smoke tests of source and Linux executable returned 0.
+OK - TextEditor 4.3 - dist/TextEditor

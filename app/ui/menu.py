@@ -1,14 +1,22 @@
 """Keep actions alive across language and theme changes."""
+
 from pathlib import Path
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence, QDesktopServices
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QInputDialog, QMessageBox, QMenu, QApplication
 from app.ui.dialogs import LicenseDialog
 from app.i18n import t
+from app.features.coding import lines
+from app.ui.updater import updates
 from app.utils.constants import APP_TITLE
 
-THEME_NAMES = {"system": "Системная", "light": "Светлая", "dark": "Тёмная",
-               "blue": "Синяя", "monokai": "Monokai"}
+THEME_NAMES = {
+    "system": "Системная",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "blue": "Синяя",
+    "monokai": "Monokai",
+}
 
 
 class MenuManager:
@@ -49,9 +57,11 @@ class MenuManager:
                 self.actions[key] = action
             return action
 
+        space = w.space
         menu = group("Файл")
         add(menu, "Новый", f.new_file, "Ctrl+N", "new")
         add(menu, "Открыть…", f.open_many, "Ctrl+O", "open")
+        add(menu, "Открыть папку…", space.folder, "Ctrl+K")
         add(menu, "Открыть в кодировке…", f.choose_encoding)
         self.recent = group("Недавние документы", menu)
         self.recent.aboutToShow.connect(self.refresh_recent)
@@ -66,8 +76,9 @@ class MenuManager:
         menu.addSeparator()
         self.autosave_action = add(menu, "Автосохранение", auto.toggle_autosave, check=True)
         add(menu, "Интервал автосохранения…", self.change_interval)
-        self.history_action = add(menu, "Открывать прежние файлы при запуске",
-                                  w.session_manager.toggle_history, check=True)
+        self.history_action = add(
+            menu, "Открывать прежние файлы при запуске", w.session_manager.toggle_history, check=True
+        )
         add(menu, "Аварийное восстановление…", w.recovery.offer)
         add(menu, "Восстановить черновик…", auto.recover)
         add(menu, "Открыть резервную копию…", lambda: auto.recover(True))
@@ -92,6 +103,19 @@ class MenuManager:
         add(menu, "Найти далее", w.search_replace_widget.find_next, "F3")
         add(menu, "Найти ранее", w.search_replace_widget.find_previous, "Shift+F3")
         add(menu, "Перейти к строке…", w.goto_line, "Ctrl+G")
+        add(menu, "Поиск в папке…", space.folder_search, "Ctrl+Alt+F")
+        edit_lines = group("Строки", menu)
+        for op, label in (
+            ("asc", "Сортировка по возрастанию"),
+            ("desc", "Сортировка по убыванию"),
+            ("unique", "Удалить дубликаты"),
+            ("empty", "Удалить пустые строки"),
+            ("trim", "Убрать пробелы в конце строк"),
+        ):
+            add(edit_lines, label, lambda k=op: lines(space.focused(), k))
+        add(menu, "Поставить или снять закладку", space.bookmark, "Ctrl+F2")
+        add(menu, "Следующая закладка", lambda: space.bookmark(1), "F2")
+        add(menu, "Предыдущая закладка", lambda: space.bookmark(-1), "Shift+F2")
         menu = group("Формат")
         self.wrap_action = add(menu, "Перенос строк", commands.toggle_word_wrap, check=True)
         add(menu, "Шрифт…", commands.change_font)
@@ -106,12 +130,31 @@ class MenuManager:
         add(menu, "Уменьшить", commands.zoom_out, "Ctrl+-", "minus")
         add(menu, "Сбросить масштаб", commands.zoom_reset, "Ctrl+0")
         self.fullscreen = add(menu, "Во весь экран", w.toggle_fullscreen, "F11", check=True)
+        add(menu, "Панель папок", space.toggle_tree, "Ctrl+B")
+        add(menu, "Закрепить вкладку", space.pin, "Ctrl+Alt+T")
+        add(menu, "Два окна рядом", space.split, "Ctrl+Alt+2")
+        add(menu, "Два окна по вертикали", lambda: space.split(False), "Ctrl+Alt+3")
+        add(menu, "Предпросмотр Markdown", space.preview, "Ctrl+Alt+M")
         menu = group("Инструменты")
         add(menu, "Настройки…", w.preferences, "Ctrl+,", "settings")
         add(menu, "Статистика", commands.show_statistics)
         add(menu, "Вставить дату и время", commands.insert_datetime, "F5")
+        add(menu, "Проверить JSON", space.json, "Ctrl+Alt+J")
+        add(menu, "Сравнить", lambda: w.extensions.run("diff"), "Ctrl+Alt+D")
+        add(menu, "Таблица CSV", lambda: w.extensions.run("csv"))
+        add(menu, "Расширения", w.extensions.manage)
+        add(menu, "История версий", space.versions)
+        self.versions_action = add(
+            menu,
+            "Хранить версии при сохранении",
+            lambda: setattr(w, "keep_versions", self.versions_action.isChecked()),
+            check=True,
+        )
+        add(menu, "Экспорт настроек…", lambda: space.settings_transfer(True))
+        add(menu, "Импорт настроек…", lambda: space.settings_transfer(False))
         menu = group("Справка")
         add(menu, "Справка", self.show_help, "F1")
+        add(menu, "Обновления и восстановление", lambda: updates(w))
         add(menu, "О программе", self.show_about)
         add(menu, "Лицензионное соглашение…", self.show_license)
 
@@ -132,34 +175,52 @@ class MenuManager:
         tab = w.tab_data.get(edit)
         if tab:
             menu.addAction(t("Сохранить"), lambda: w.file_manager.save_file(tab))
+            menu.addAction(
+                t("Открепить вкладку" if tab.get("pinned") else "Закрепить вкладку"),
+                lambda: w.space.pin(edit),
+            )
             menu.addAction(t("Дублировать"), lambda: w.duplicate(edit))
             path = tab["file_path"]
             if path:
                 menu.addAction(t("Копировать путь"), lambda: QApplication.clipboard().setText(path))
-                menu.addAction(t("Открыть папку"), lambda:
-                               QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).parent))))
+                menu.addAction(
+                    t("Открыть папку"),
+                    lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).parent))),
+                )
             menu.addSeparator()
-            menu.addAction(t("Закрыть вкладку"), lambda: w.close_tab(w.tab_widget.indexOf(edit)))
+            if not tab.get("pinned"):
+                menu.addAction(t("Закрыть вкладку"), lambda: w.close_tab(w.tab_widget.indexOf(edit)))
             menu.addAction(t("Закрыть остальные"), lambda: w.close_others(edit))
         menu.addAction(self.actions["reopen"])
         return menu
 
     def change_interval(self):
-        minutes, ok = QInputDialog.getInt(self.editor, t("Автосохранение"), t("Интервал в минутах"),
-                                          self.editor.auto_save_interval // 60000, 1, 1440)
+        minutes, ok = QInputDialog.getInt(
+            self.editor,
+            t("Автосохранение"),
+            t("Интервал в минутах"),
+            self.editor.auto_save_interval // 60000,
+            1,
+            1440,
+        )
         if ok:
             self.editor.autosave_manager.set_autosave_interval(minutes)
 
     def show_help(self):
         lines = [f"{key}    {t(label)}" for _, label, key in self.labels if key]
         middle = (len(lines) + 1) // 2
-        rows = "".join(f"<tr><td>{line}</td><td>{lines[i+middle] if i+middle<len(lines) else ''}</td></tr>"
-                       for i, line in enumerate(lines[:middle]))
+        rows = "".join(
+            f"<tr><td>{line}</td><td>{lines[i + middle] if i + middle < len(lines) else ''}</td></tr>"
+            for i, line in enumerate(lines[:middle])
+        )
         QMessageBox.information(self.editor, t("Горячие клавиши"), f"<table cellspacing='6'>{rows}</table>")
 
     def show_about(self):
-        QMessageBox.about(self.editor, t("О программе"), f"<h2>{APP_TITLE}</h2>"
-                          + t("Текстовый редактор на Python и PyQt6") + "<br>Text Editor Team")
+        QMessageBox.about(
+            self.editor,
+            t("О программе"),
+            f"<h2>{APP_TITLE}</h2>" + t("Текстовый редактор на Python и PyQt6") + "<br>Text Editor Team",
+        )
 
     def show_license(self):
         dialog = LicenseDialog(self.editor)

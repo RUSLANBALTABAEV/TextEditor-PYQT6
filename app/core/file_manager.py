@@ -2,6 +2,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from app.i18n import t
+from app.features.coding import configure_mode
+from app.features.large import LIMIT
 from PyQt6.QtGui import QTextDocument
 
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewDialog
@@ -70,6 +72,12 @@ class FileManager:
                 if not quiet:
                     self.editor.note_recent(path)
                 return True
+            if path.stat().st_size > LIMIT:
+                if quiet:
+                    return False
+                self.editor.space.reader(path, encoding)
+                self.editor.note_recent(path)
+                return True
             data = path.read_bytes()
             content, encoding, bom, newline = read_text(data, encoding)
             self.editor.new_tab(str(path), content, encoding=encoding, bom=bom,
@@ -118,6 +126,8 @@ class FileManager:
         if existing and not path.is_file():
             raise OSError(t("Путь не является обычным файлом — {}", path))
         same = tab["file_path"] and same_path(tab["file_path"], path)
+        if existing and path.stat().st_size > LIMIT:
+            raise OSError(t("Только чтение"))
         previous = path.read_bytes() if existing else None
         if same and (previous is None or fingerprint(previous) != tab["digest"]):
             raise OSError(t("Файл изменён или удалён вне редактора. Сохраните копию под другим именем."))
@@ -128,7 +138,7 @@ class FileManager:
             data = encoded_text(tab, encoding, bom)
         except UnicodeEncodeError as exc:
             raise ValueError(t("Новые символы не помещаются в {}. Сохраните как UTF-8.", ENCODINGS[encoding])) from exc
-        if auto and previous is not None:
+        if (auto or self.editor.keep_versions) and previous is not None:
             self.editor.autosave_manager.backup(path, previous)
         # Во время кодирования и резервирования файл могли изменить извне.
         if existing != path.exists() or (existing and path.read_bytes() != previous):
@@ -141,6 +151,10 @@ class FileManager:
         tab.update(file_path=str(path), name=path.name, encoding=encoding, bom=bom,
                    digest=fingerprint(data), modified=False)
         tab["text_edit"].document().setModified(False)
+        tab.pop("conflict",None)
+        configure_mode(tab["text_edit"],path.name)
+        self.editor.space.watch()
+        self.editor.space.sync()
         self.editor.refresh_tab(tab)
         self.editor.autosave_manager.remove_draft(tab)
 

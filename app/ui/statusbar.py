@@ -27,9 +27,13 @@ class StatusBarManager:
         tab = self.editor.get_current_tab_data()
         if not tab:
             return
-        edit = tab["text_edit"]
+        edit = self.editor.space.focused() or tab["text_edit"]
         cursor = edit.textCursor()
-        self.location.setText(f"{t('Стр.')} {cursor.blockNumber()+1}    {t('Столб.')} {cursor.positionInBlock()+1}")
+        position = cursor.positionInBlock()
+        block=cursor.block()
+        if block.length()<=65536:
+            position=len(block.text().encode("utf-16-le")[:position*2].decode("utf-16-le","ignore"))
+        self.location.setText(f"{t('Стр.')} {cursor.blockNumber()+1}    {t('Столб.')} {position+1}")
         stats = tab["counts"]
         self.counts.setText(f"{t('Строк')}  {edit.blockCount()}     {t('Слов')}  {stats[0]}     "
                             f"{t('Символов')}  {stats[1]}" if stats else "")

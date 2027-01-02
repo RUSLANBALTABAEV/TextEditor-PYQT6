@@ -170,6 +170,76 @@ _MESSAGES = """
 Вкладка закрыта|Tab closed|Varaq yopildi
 Нет закрытых вкладок|No closed tabs|Yopilgan varaqlar yo‘q
 Закройте другой экземпляр TextEditor и повторите попытку.|Close the other TextEditor instance and try again.|TextEditor dasturining boshqa nusxasini yoping va qayta urinib ko‘ring.
+JSON корректен|Valid JSON|JSON to‘g‘ri
+Безопасный режим|Safe mode|Xavfsiz rejim
+Вкл. / выкл.|Enable / disable|Yoqish / o‘chirish
+Вкладок — {}. Совпадений — {}|Tabs — {}. Matches — {}|Varaqlar — {}. Mosliklar — {}
+Восстановление и откат из файла|Repair or roll back from a file|Fayldan tiklash yoki eski versiyaga qaytish
+Выберите папку и укажите запрос.|Choose a folder and enter a query.|Jildni tanlang va so‘rovni kiriting.
+Два окна по вертикали|Stack views|Ustma-ust ko‘rinish
+Два окна рядом|Side-by-side views|Yonma-yon ko‘rinish
+Двойной щелчок открывает совпадение.|Double-click a match to open it.|Ochish uchun ikki marta bosing.
+До|Before|Oldin
+Добавить|Add|Qo‘shish
+Закрепить вкладку|Pin tab|Varaqni mahkamlash
+Закройте открытые файлы перед заменой в папке.|Close the matching files before replacing them on disk.|Almashtirishdan avval tegishli fayllarni yoping.
+Закрыть редактор и запустить установщик?|Close the editor and run setup?|Muharrir yopilib, o‘rnatish boshlansinmi?
+Записать изменения на диск? Файлов — {}|Write changes to disk? Files — {}|Diskka yozilsinmi? Fayllar — {}
+Запуск|Run|Ishga tushirish
+Импорт настроек…|Import settings…|Sozlamalarni import qilish…
+История версий|Version history|Versiyalar tarixi
+Модули получают только выбранные тексты. API 1.|Modules receive only the requested texts. API 1.|Modullarga faqat tanlangan matnlar beriladi. API 1.
+Модуль остановлен|Module stopped|Modul to‘xtatildi
+Нет ключа издателя. Используйте сборку build_signed.bat.|Missing publisher key. Build with build_signed.bat.|Nashriyot kaliti yo‘q. build_signed.bat bilan yig‘ing.
+Нет сохранённых версий.|No saved versions.|Saqlangan versiyalar yo‘q.
+Новой версии нет.|No newer version.|Yangiroq versiya yo‘q.
+Обновления и восстановление|Updates and recovery|Yangilash va tiklash
+Отключено|Disabled|O‘chirilgan
+Открепить вкладку|Unpin tab|Varaqni bo‘shatish
+Открыть папку…|Open folder…|Jildni ochish…
+Отменить свои правки и перечитать файл?|Discard your changes and reload the file?|O‘zgarishlar bekor qilinib, fayl qayta ochilsinmi?
+Ошибка|Error|Xato
+Пакет повреждён.|Package is damaged.|Paket buzilgan.
+Панель папок|Folders pane|Jildlar paneli
+Папка|Folder|Jild
+Перечитать|Reload|Qayta o‘qish
+Повторите поиск.|Search again.|Qayta qidiring.
+Подпись недействительна.|Invalid signature.|Imzo haqiqiy emas.
+Поиск в папке…|Search in folder…|Jilddan qidirish…
+Поиск…|Searching…|Qidirilmoqda…
+Получить и проверить пакет?|Fetch and verify the package?|Paket olinsin va tekshirilsinmi?
+После|After|Keyin
+Поставить или снять закладку|Toggle bookmark|Xatcho‘pni qo‘yish yoki olish
+Предпросмотр Markdown|Markdown preview|Markdown ko‘rinishi
+Предпросмотр замен|Preview replacements|Almashtirishlarni ko‘rish
+Предыдущая закладка|Previous bookmark|Oldingi xatcho‘p
+Проверено.|Verified.|Tekshirildi.
+Проверить JSON|Validate JSON|JSON tekshirish
+Проверить локальный выпуск|Check a local release|Mahalliy versiyani tekshirish
+Проверить по HTTPS|Check via HTTPS|HTTPS orqali tekshirish
+Проверка запускается только вручную.|Checks only run on request.|Faqat so‘rov bo‘yicha tekshiriladi.
+Пропущено|Skipped|O‘tkazib yuborildi
+Различий нет|No differences|Farq yo‘q
+Расширения|Extensions|Kengaytmalar
+Следующая закладка|Next bookmark|Keyingi xatcho‘p
+Слишком много совпадений. Уточните запрос.|Too many matches. Narrow your search.|Mosliklar juda ko‘p. So‘rovni aniqlashtiring.
+Сначала открепите вкладку.|Unpin the tab first.|Avval varaqni bo‘shating.
+Сначала сохраните файл.|Save the file first.|Avval faylni saqlang.
+Сортировка по возрастанию|Sort ascending|O‘sish tartibida
+Сортировка по убыванию|Sort descending|Kamayish tartibida
+Сохранить копию|Save a copy|Nusxasini saqlash
+Сравнить|Compare|Taqqoslash
+Строка|Line|Satr
+Строки|Lines|Satrlar
+Таблица CSV|CSV table|CSV jadvali
+Только чтение|Read only|Faqat o‘qish
+Убрать пробелы в конце строк|Trim trailing spaces|Satr oxiridagi bo‘sh joylarni olib tashlash
+Удалить|Remove|Olib tashlash
+Удалить дубликаты|Remove duplicate lines|Takroriy satrlarni o‘chirish
+Удалить пустые строки|Remove empty lines|Bo‘sh satrlarni o‘chirish
+Файл изменён или удалён вне редактора.|The file was changed or deleted outside the editor.|Fayl boshqa dasturda o‘zgartirilgan yoki o‘chirilgan.
+Хранить версии при сохранении|Keep versions on save|Saqlashda versiyalarni saqlab borish
+Экспорт настроек…|Export settings…|Sozlamalarni eksport qilish…
 """
 CATALOG = {ru: {"en": en, "uz": uz} for ru, en, uz in
            (row.split("|") for row in _MESSAGES.strip().splitlines())}

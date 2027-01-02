@@ -5,6 +5,7 @@ ManifestDPIAware true
 !include "LogicLib.nsh"
 !include "x64.nsh"
 !include "Sections.nsh"
+!include "FileFunc.nsh"
 
 !define PRODUCT "TextEditor"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TextEditorPyQt"
@@ -121,7 +122,12 @@ Section "$(core)" Core
   SetOutPath "$INSTDIR"
   IfErrors setupFailed
   SetOverwrite on
-  File "TextEditor.exe"
+  GetTempFileName $1 "$INSTDIR"
+  IfErrors setupFailed
+  File "/oname=$1" "TextEditor.exe"
+  IfErrors copyFailed
+  System::Call 'kernel32::MoveFileExW(w r1, w "$INSTDIR\TextEditor.exe", i 9) i.r2'
+  StrCmp $2 "0" copyFailed
   File "LICENSE.txt"
   File "NOTICE.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -141,6 +147,8 @@ Section "$(core)" Core
   IfErrors setupFailed
   WriteRegDWORD HKCU "${APPKEY}" "CreatedStartLink" 1
   Goto done
+copyFailed:
+  Delete "$1"
 setupFailed:
   MessageBox MB_OK|MB_ICONSTOP "$(failed)" /SD IDOK
   Abort
@@ -212,6 +220,17 @@ Function .onInit
       !insertmacro UnselectSection ${Explorer}
     ${EndIf}
   ${EndIf}
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/EXPLORER=" $R1
+  ${IfNot} ${Errors}
+    ${If} $R1 == "0"
+      !insertmacro UnselectSection ${Explorer}
+    ${ElseIf} $R1 == "1"
+      !insertmacro SelectSection ${Explorer}
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
 FunctionEnd
 
 Function un.onInit

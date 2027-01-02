@@ -35,7 +35,10 @@ class AutoSaveManager:
         self.sync()
 
     def backup(self, path, original):
-        folder = self.editor.backup_dir
+        self.backup_to(self.editor.backup_dir,path,original)
+
+    @staticmethod
+    def backup_to(folder,path,original):
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         key = fingerprint(str(path).encode("utf-8")).hex()[:16]
         name = f"{key}_{int(time.time() * 1000)}_{uuid.uuid4().hex[:12]}_{path.name[:45]}.bak"

@@ -1,25 +1,19 @@
-# Python
+.venv*/
 __pycache__/
-*.pyc
-*.pyo
-
-# Virtual environments
-venv/
-.venv/
-.venv-build/
-
-# PyInstaller
+*.py[cod]
+.te-build-*/
 build/
 dist/
 *.spec
-
-# IDE
+venv/
 .idea/
 .vscode/
-
-# Logs
 *.log
-
-# Windows
-Thumbs.db
-Desktop.ini
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.ruff_cache/
+.pytest_cache/
+.coverage

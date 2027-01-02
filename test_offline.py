@@ -35,7 +35,7 @@ class OfflineKit(unittest.TestCase):
                 if not line.startswith("-r "):
                     pkg, digest = line.split(" --hash=sha256:")
                     locked[pkg] = digest
-        self.assertEqual(len(locked), 10)
+        self.assertEqual(len(locked), 15)
         self.assertTrue(set((ROOT / "requirements.txt").read_text().splitlines()).issubset(locked))
         hashes = set()
         for package in wheelhouse.glob("*.whl"):

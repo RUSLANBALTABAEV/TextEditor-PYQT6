@@ -1,9 +1,26 @@
 """Search over the visual tab order using Qt's UTF-16 positions throughout."""
+
 from PyQt6.QtCore import QTimer, QElapsedTimer
 from PyQt6.QtGui import QTextDocument, QTextCursor, QColor
-from PyQt6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QLineEdit, QPushButton,
-                             QLabel, QCheckBox, QGridLayout, QTextEdit, QMessageBox)
+from PyQt6.QtWidgets import (
+    QWidget,
+    QHBoxLayout,
+    QVBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QLabel,
+    QCheckBox,
+    QGridLayout,
+    QTextEdit,
+    QMessageBox,
+)
 from app.i18n import t
+from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QTreeWidget, QTreeWidgetItem
+from app.features.patterns import pattern, hits, locations, apply_text, regex
+from app.features.coding import u16, replace_region
+from app.core.storage import raw_text
+
+SEARCH_ERRORS = (regex.error, TimeoutError, ValueError, IndexError, OverflowError, RecursionError)
 
 
 class SearchReplaceWidget(QWidget):
@@ -39,6 +56,9 @@ class SearchReplaceWidget(QWidget):
         self.case_sensitive = QCheckBox()
         self.whole_words = QCheckBox()
         self.all_tabs = QCheckBox()
+        self.regexp = QCheckBox(".*")
+        self.regexp.setToolTip("Regex")
+        self.regexp.toggled.connect(self.schedule)
         self.total = QLabel()
         for box in (self.case_sensitive, self.whole_words, self.all_tabs):
             box.toggled.connect(self.schedule)
@@ -52,7 +72,7 @@ class SearchReplaceWidget(QWidget):
         self.replace_btn = QPushButton()
         self.replace_btn.clicked.connect(self.replace_next)
         self.replace_all_btn = QPushButton()
-        self.replace_all_btn.clicked.connect(self.replace_all)
+        self.replace_all_btn.clicked.connect(self.preview)
         row.addWidget(self.replace_input, 1)
         row.addWidget(self.replace_btn)
         row.addWidget(self.replace_all_btn)
@@ -77,9 +97,11 @@ class SearchReplaceWidget(QWidget):
         if compact == self.compact:
             return
         self.compact = compact
-        for i, widget in enumerate((self.case_sensitive, self.whole_words, self.all_tabs, self.total)):
+        for i, widget in enumerate(
+            (self.case_sensitive, self.whole_words, self.all_tabs, self.regexp, self.total)
+        ):
             self.options.removeWidget(widget)
-            row, col = divmod(i, 2 if compact else 4)
+            row, col = divmod(i, 2 if compact else 5)
             self.options.addWidget(widget, row, col)
         self.options.setColumnStretch(1, 1 if compact else 0)
         self.options.setColumnStretch(2, 0 if compact else 1)
@@ -157,6 +179,10 @@ class SearchReplaceWidget(QWidget):
         while self.job is not None and clock.elapsed() < 10:
             try:
                 next(self.job)
+            except SEARCH_ERRORS as exc:
+                self.reset()
+                self.total.setText(str(exc)[:50])
+                return
             except StopIteration:
                 self.job = None
                 self.work.stop()
@@ -168,9 +194,13 @@ class SearchReplaceWidget(QWidget):
             doc = edit.document()
             cursor = QTextCursor(doc)
             marks = []
-            while True:
-                cursor = doc.find(query, cursor, flags)
-                if cursor.isNull():
+            iterator = self.regex_hits(edit) if self.regexp.isChecked() else None
+            while len(marks) < 30000:
+                if iterator is not None:
+                    cursor, _ = next(iterator, (None, None))
+                else:
+                    cursor = doc.find(query, cursor, flags)
+                if not cursor or cursor.isNull():
                     break
                 mark = QTextEdit.ExtraSelection()
                 mark.cursor = cursor
@@ -192,6 +222,12 @@ class SearchReplaceWidget(QWidget):
         return self._find(True)
 
     def _find(self, backward):
+        if self.regexp.isChecked():
+            try:
+                return self.regex_find(backward)
+            except SEARCH_ERRORS as exc:
+                self.total.setText(str(exc)[:50])
+                return False
         active = self.editor.get_current_text_edit()
         query = self.find_input.text()
         if not active or not query:
@@ -221,22 +257,155 @@ class SearchReplaceWidget(QWidget):
         if not edit or not query:
             return
         c = edit.textCursor()
+        if self.regexp.isChecked():
+            try:
+                if c.hasSelection():
+                    for match, value in self.regex_hits(edit, True):
+                        if (
+                            c.selectionStart() == match.selectionStart()
+                            and c.selectionEnd() == match.selectionEnd()
+                        ):
+                            c.insertText(value)
+                            edit.setTextCursor(c)
+                            break
+            except SEARCH_ERRORS as exc:
+                self.total.setText(str(exc)[:50])
+                return
+            return self.find_next()
         if c.hasSelection():
             match = edit.document().find(query, c.selectionStart(), self.flags())
-            if (not match.isNull() and match.selectionStart() == c.selectionStart()
-                    and match.selectionEnd() == c.selectionEnd()):
+            if (
+                not match.isNull()
+                and match.selectionStart() == c.selectionStart()
+                and match.selectionEnd() == c.selectionEnd()
+            ):
                 c.insertText(self.replace_input.text())
                 edit.setTextCursor(c)
         self.find_next()
 
+    def options_for_pattern(self):
+        return (
+            self.find_input.text(),
+            self.regexp.isChecked(),
+            self.case_sensitive.isChecked(),
+            self.whole_words.isChecked(),
+        )
+
+    def regex_hits(self, edit, replace=False):
+        query = pattern(*self.options_for_pattern())
+        text = raw_text(edit)
+        items = hits(text, query, self.replace_input.text() if replace else None, True, limit=30000)
+        last = pos = 0
+        for a, b, value in items:
+            pos += u16(text[last:a])
+            last = b
+            finish = pos + u16(text[a:b])
+            if finish > pos:
+                match = QTextCursor(edit.document())
+                match.setPosition(pos)
+                match.setPosition(finish, QTextCursor.MoveMode.KeepAnchor)
+                yield match, value
+            pos = finish
+
+    def regex_find(self, backward):
+        active = self.editor.get_current_text_edit()
+        pool = self.targets()
+        if not self.find_input.text() or not active:
+            return False
+        idx = pool.index(active)
+        for step in range(len(pool) + 1):
+            edit = pool[(idx + (-step if backward else step)) % len(pool)]
+            current = active.textCursor()
+            result = None
+            for c, _ in self.regex_hits(edit):
+                if step == 0 and (
+                    (backward and c.selectionEnd() > current.selectionStart())
+                    or (not backward and c.selectionStart() < current.selectionEnd())
+                ):
+                    continue
+                result = c
+                if not backward:
+                    break
+            if result:
+                self.editor.tab_widget.setCurrentWidget(edit)
+                edit.setTextCursor(result)
+                edit.ensureCursorVisible()
+                return True
+        self.editor.statusBar().showMessage(t("Текст не найден"), 2500)
+        return False
+
+    def preview(self):
+        if not self.find_input.text():
+            return
+        try:
+            plans = []
+            rows = []
+            matcher = pattern(*self.options_for_pattern())
+            for edit in self.targets():
+                text = raw_text(edit)
+                items = hits(
+                    text, matcher, self.replace_input.text(), self.regexp.isChecked(), limit=10000 - len(rows)
+                )
+                if not items:
+                    continue
+                name = self.editor.tab_data[edit]["name"]
+                for line, _, before, after in locations(text, items):
+                    rows.append([name, str(line), before, after])
+                plans.append((edit, text, apply_text(text, items)))
+        except SEARCH_ERRORS as exc:
+            self.total.setText(str(exc)[:75])
+            return
+        if not rows:
+            self.editor.statusBar().showMessage(t("Текст не найден"), 3000)
+            return
+        d = QDialog(self.editor)
+        d.setWindowTitle(t("Предпросмотр замен"))
+        d.resize(790, 460)
+        box = QVBoxLayout(d)
+        box.addWidget(QLabel(t("Вкладок — {}. Совпадений — {}", len(plans), len(rows))))
+        table = QTreeWidget()
+        table.setHeaderLabels([t("Файл"), t("Строка"), t("До"), t("После")])
+        table.setRootIsDecorated(False)
+        table.setColumnWidth(0, 160)
+        table.setColumnWidth(1, 70)
+        table.setColumnWidth(2, 300)
+        table.addTopLevelItems([QTreeWidgetItem(row) for row in rows])
+        box.addWidget(table)
+        b = QDialogButtonBox.StandardButton
+        buttons = QDialogButtonBox(b.Ok | b.Cancel)
+        buttons.button(b.Ok).setText(t("Применить"))
+        buttons.button(b.Cancel).setDefault(True)
+        buttons.accepted.connect(d.accept)
+        buttons.rejected.connect(d.reject)
+        box.addWidget(buttons)
+        accepted = d.exec()
+        d.deleteLater()
+        if not accepted:
+            return
+        if any(edit not in self.editor.tab_data or raw_text(edit) != before for edit, before, _ in plans):
+            self.editor.statusBar().showMessage(t("Повторите поиск."), 4000)
+            return
+        self.reset()
+        for edit, before, after in plans:
+            if before != after:
+                replace_region(edit, after)
+        self.editor.statusBar().showMessage(t("Выполнено замен — {}", len(rows)), 3500)
+
     def replace_all(self):
+        if self.regexp.isChecked():
+            return self.preview()
         query, replacement = self.find_input.text(), self.replace_input.text()
         if not query:
             return 0
         targets = self.targets()
         b = QMessageBox.StandardButton
-        if len(targets) > 1 and QMessageBox.question(self.editor, t("Заменить все"),
-                t("Заменить во всех вкладках?"), b.Yes | b.No, b.No) != b.Yes:
+        if (
+            len(targets) > 1
+            and QMessageBox.question(
+                self.editor, t("Заменить все"), t("Заменить во всех вкладках?"), b.Yes | b.No, b.No
+            )
+            != b.Yes
+        ):
             return 0
         count = 0
         for edit in targets:
@@ -253,5 +422,7 @@ class SearchReplaceWidget(QWidget):
                     count += 1
             finally:
                 cursor.endEditBlock()
-        self.editor.statusBar().showMessage(t("Выполнено замен — {}", count) if count else t("Текст не найден"), 3500)
+        self.editor.statusBar().showMessage(
+            t("Выполнено замен — {}", count) if count else t("Текст не найден"), 3500
+        )
         return count

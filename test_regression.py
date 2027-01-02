@@ -1,4 +1,4 @@
-"""Дополнительные проверки 3.6. Данные, настройки и результаты сборки изолированы."""
+"""Дополнительные проверки 4.3. Данные, настройки и результаты сборки изолированы."""
 import codecs
 import json
 import sys
@@ -12,7 +12,7 @@ from contextlib import ExitStack
 from app.qt_checks import prepare_qt_checks
 
 prepare_qt_checks()
-from PyQt6.QtCore import Qt, QCoreApplication, QEvent, QSaveFile
+from PyQt6.QtCore import QTimer, Qt, QCoreApplication, QEvent, QSaveFile
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMessageBox
 from PyQt6.QtTest import QTest
 
@@ -242,6 +242,7 @@ sys.exit(1)
         self.search.previous_btn.click()
         self.assertEqual(edit.textCursor().selectionStart(), 4)
         self.search.replace_input.setText("пёс")
+        QTimer.singleShot(40, lambda: self.app.activeModalWidget().accept() if self.app.activeModalWidget() else None)
         self.search.replace_all_btn.click()
         self.assertEqual(edit.toPlainText(), "Кот пёс котёнок")
 
@@ -331,7 +332,7 @@ class BuildRegression(unittest.TestCase):
             build_exe.make_version_file(path)
             data = path.read_text(encoding="utf-8")
             compile(data, str(path), "eval")
-            self.assertIn("filevers=(3, 6, 0, 0)", data)
+            self.assertIn("filevers=(4, 3, 0, 0)", data)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-TextEditor 3.6
+TextEditor 4.3
 
 MIT License
 

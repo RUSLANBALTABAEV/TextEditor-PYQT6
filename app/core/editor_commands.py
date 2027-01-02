@@ -26,7 +26,7 @@ class EditorCommands:
         self.font = QFont(self.base_font)
 
     def current(self):
-        return self.editor.get_current_text_edit()
+        return self.editor.space.focused()
 
     def undo(self):
         self.current().undo()
@@ -56,6 +56,7 @@ class EditorCommands:
         mode = QPlainTextEdit.LineWrapMode
         edit.setLineWrapMode(mode.WidgetWidth if self.editor.word_wrap else mode.NoWrap)
         edit.setFont(self.font)
+        edit.indent = self.editor.tab_size
         edit.setTabStopDistance(self.editor.tab_size * edit.fontMetrics().horizontalAdvance(" "))
         edit.show_numbers = self.editor.show_numbers
         edit.update_gutter()
@@ -63,6 +64,8 @@ class EditorCommands:
     def refresh_all(self):
         for edit in self.editor.tab_data:
             self.setup_edit(edit)
+        if self.editor.space.second is not None:
+            self.setup_edit(self.editor.space.second)
         self.editor.update_status()
 
     def toggle_word_wrap(self):

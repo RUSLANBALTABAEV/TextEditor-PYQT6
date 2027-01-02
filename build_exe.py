@@ -1,4 +1,5 @@
 """Сборка TextEditor из корня проекта. Windows EXE создаётся только на Windows."""
+
 import argparse
 import os
 import subprocess
@@ -39,10 +40,17 @@ def build(native=False, installer=False):
     if installer and not windows:
         raise RuntimeError("Run build_installer.bat on Windows x64 to create the setup EXE.")
     if not windows and not (native and sys.platform.startswith("linux")):
-        raise RuntimeError("For a Windows EXE run build_windows.bat on Windows. "
-                           "For a local Linux binary use --native.")
-    for name in ("main.py", "app/texteditor.py", "TextEditor.ico", "LICENSE.txt",
-                 "test_texteditor.py", "test_regression.py"):
+        raise RuntimeError(
+            "For a Windows EXE run build_windows.bat on Windows. For a local Linux binary use --native."
+        )
+    for name in (
+        "main.py",
+        "app/texteditor.py",
+        "TextEditor.ico",
+        "LICENSE.txt",
+        "test_texteditor.py",
+        "test_regression.py",
+    ):
         if not (ROOT / name).is_file():
             raise FileNotFoundError(name)
     if installer and not (ROOT / "installer" / "TextEditor.nsi").is_file():
@@ -50,8 +58,10 @@ def build(native=False, installer=False):
     try:
         from PyQt6.QtCore import QLibraryInfo
     except ImportError as exc:
-        raise RuntimeError(f"{exc}. Run build_installer.bat or use the active environment: "
-                           "python -m pip install -r requirements-build.txt") from exc
+        raise RuntimeError(
+            f"{exc}. Run build_installer.bat or use the active environment: "
+            "python -m pip install -r requirements-build.txt"
+        ) from exc
     translation = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) / "qtbase_ru.qm"
     if not translation.is_file():
         raise FileNotFoundError(translation)
@@ -60,24 +70,52 @@ def build(native=False, installer=False):
     try:
         run([python, "-m", "PyInstaller", "--version"], timeout=30)
     except subprocess.CalledProcessError as exc:
-        raise RuntimeError("Install the build tools: python -m pip install -r requirements-build.txt") from exc
+        raise RuntimeError(
+            "Install the build tools: python -m pip install -r requirements-build.txt"
+        ) from exc
     run([python, "-B", "-m", "unittest", "discover", "-v"], timeout=180)
     run([python, "-B", ROOT / "main.py", "--smoke-test"], timeout=60)
+    signing = None
+    if windows and os.environ.get("TEXTEDITOR_SIGN") == "1":
+        from release import publisher, sign
+
+        signing = publisher()
     binary = "TextEditor.exe" if windows else "TextEditor"
     with TemporaryDirectory(prefix=".te-build-", dir=ROOT) as temp:
         workspace = Path(temp)
         out = workspace / "output"
-        cmd = [python, "-m", "PyInstaller", "--onefile", "--windowed", "--noupx",
-               "--name", "TextEditor", "--distpath", out, "--workpath", workspace / "work",
-               "--specpath", workspace, "--paths", ROOT,
-               "--add-data", f"{ROOT / 'TextEditor.ico'}:.",
-               "--add-data", f"{ROOT / 'LICENSE.txt'}:.",
-               "--add-data", f"{ROOT / 'NOTICE.txt'}:.",
-               "--add-data", f"{translation}:translations"]
+        cmd = [
+            python,
+            "-m",
+            "PyInstaller",
+            "--onefile",
+            "--windowed",
+            "--noupx",
+            "--name",
+            "TextEditor",
+            "--distpath",
+            out,
+            "--workpath",
+            workspace / "work",
+            "--specpath",
+            workspace,
+            "--paths",
+            ROOT,
+            "--add-data",
+            f"{ROOT / 'TextEditor.ico'}:.",
+            "--add-data",
+            f"{ROOT / 'LICENSE.txt'}:.",
+            "--add-data",
+            f"{ROOT / 'NOTICE.txt'}:.",
+            "--add-data",
+            f"{translation}:translations",
+        ]
         if windows:
             version_file = workspace / "version.txt"
             make_version_file(version_file)
             cmd.extend(["--icon", ROOT / "TextEditor.ico", "--version-file", version_file])
+        if (ROOT / "update.pub").is_file():
+            cmd.extend(["--add-data", f"{ROOT / 'update.pub'}:."])
         cmd.append(ROOT / "main.py")
         run(cmd)
         candidate = out / binary
@@ -94,18 +132,25 @@ def build(native=False, installer=False):
             setup = compile_installer(target, workspace, compiler)
             os.replace(setup, target.parent / SETUP_NAME)
             print(f"OK - Windows installer - dist/{SETUP_NAME}", flush=True)
+        if signing:
+            print("Signed", sign(target, signing))
+            if installer:
+                print("Signed", sign(target.parent / SETUP_NAME, signing))
         return target
 
 
 def main():
     parser = argparse.ArgumentParser(description="Build and test TextEditor")
     parser.add_argument("--native", action="store_true", help="Allow Linux builds on Linux")
-    parser.add_argument("--installer", action="store_true",
-                        help="Also build the multilingual per-user Windows setup EXE with NSIS")
+    parser.add_argument(
+        "--installer",
+        action="store_true",
+        help="Also build the multilingual per-user Windows setup EXE with NSIS",
+    )
     args = parser.parse_args()
     try:
         build(args.native, installer=args.installer)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f"Build failed - {exc}", file=sys.stderr)
         return 1
     return 0

@@ -1,7 +1,36 @@
 """Обычный текст с нумерацией видимых блоков."""
+
 from PyQt6.QtCore import Qt, QRect, pyqtSignal
-from PyQt6.QtGui import QPainter, QColor, QTextFormat
+from app.features.coding import key_for_code
+from PyQt6.QtGui import QPainter, QColor, QTextFormat, QTextCursor
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget, QTextEdit
+
+
+class Bookmarks:
+    """Cursors stay attached to text as other lines are inserted or removed."""
+
+    def __init__(self, editor):
+        self.editor = editor
+        self.items = []
+
+    def __iter__(self):
+        return iter({c.blockNumber() for c in self.items if not c.isNull()})
+
+    def clear(self):
+        self.items.clear()
+
+    def update(self, numbers):
+        seen = set(self)
+        for n in numbers:
+            if n not in seen:
+                self.items.append(QTextCursor(self.editor.document().findBlockByNumber(n)))
+                seen.add(n)
+
+    def toggle(self, n):
+        if n in self:
+            self.items[:] = [c for c in self.items if c.blockNumber() != n]
+        else:
+            self.update([n])
 
 
 class Gutter(QWidget):
@@ -13,16 +42,23 @@ class Gutter(QWidget):
         painter.setFont(editor.font())
         block = editor.firstVisibleBlock()
         active = editor.textCursor().blockNumber()
+        marked = set(editor.bookmarks)
         while block.isValid():
             top = round(editor.blockBoundingGeometry(block).translated(editor.contentOffset()).top())
             if top > event.rect().bottom():
                 break
             number = block.blockNumber()
             if block.isVisible():
+                if number in marked:
+                    painter.setBrush(QColor(colors["accent"]))
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.drawEllipse(4, top + 5, 7, 7)
                 painter.setPen(QColor(colors["accent" if active == number else "subtle"]))
-                painter.drawText(QRect(0, top, self.width() - 14, editor.fontMetrics().height()),
-                                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                                 str(number + 1))
+                painter.drawText(
+                    QRect(0, top, self.width() - 14, editor.fontMetrics().height()),
+                    Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                    str(number + 1),
+                )
             block = block.next()
 
 
@@ -34,6 +70,8 @@ class DocumentEdit(QPlainTextEdit):
         super().__init__()
         self.colors = colors
         self.matches = []
+        self.bookmarks = Bookmarks(self)
+        self.indent = 4
         self.wheel_delta = 0
         self.show_numbers = True
         self.gutter = Gutter(self)
@@ -82,6 +120,15 @@ class DocumentEdit(QPlainTextEdit):
         selection.cursor.clearSelection()
         self.setExtraSelections([selection, *self.matches])
         self.gutter.update()
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        if hasattr(self.window(), "statusbar_manager"):
+            self.window().update_status()
+
+    def keyPressEvent(self, event):
+        if not key_for_code(self, event):
+            super().keyPressEvent(event)
 
     def wheelEvent(self, event):
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
