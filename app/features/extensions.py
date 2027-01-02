@@ -25,6 +25,20 @@ from app.worker import LIMIT
 
 
 def validate(spec):
+    if type(spec) == dict and spec.get("api") == 2 and type(spec["api"]) == int:
+        if (
+            type(spec.get("chunk")) != int
+            or not 1024 <= spec["chunk"] <= 262144
+            or spec.get("operation") != "uppercase"
+        ):
+            raise ValueError("API 2: uppercase / chunk 1024…262144")
+        base = spec.copy()
+        base.pop("chunk")
+        base["api"] = 1
+        if base.get("access") == "selection":
+            base["access"] = "current-text"
+        validate(base)
+        return spec
     if type(spec) is not dict or set(spec) != {"api", "id", "name", "operation", "access"}:
         raise ValueError("Manifest v1")
     if (
@@ -82,7 +96,9 @@ def worker_request(parent, operation, texts, timeout=20000):
     proc = QProcess(d)
     proc.setProgram(sys.executable)
     args = (
-        [] if getattr(sys, "frozen", False) else ["-B", str(Path(__file__).resolve().parents[2] / "main.py")]
+        []
+        if getattr(sys, "frozen", False)
+        else ["-B", str(Path(__file__).resolve().parents[2] / "main.py")]
     )
     proc.setArguments(args + ["--text-tool"])
     if getattr(sys, "frozen", False):
@@ -126,6 +142,7 @@ class Extensions:
         self.w, self.safe = w, safe
         self.folder = w.config_dir / "modules"
         self.specs = {}
+        self.failures = {}
         self.disabled = set()
         self.removed = set()
         if safe:
@@ -158,6 +175,8 @@ class Extensions:
 
     def install(self, spec):
         validate(spec)
+        if spec["api"] == 2 and getattr(self.w, "tier", "open") != "full":
+            raise ValueError("API 2 · Full")
         key = spec["id"]
         if self.safe or key in self.specs or key in DEFAULTS:
             raise ValueError(key)
@@ -187,7 +206,7 @@ class Extensions:
         box = QVBoxLayout(d)
         listing = QListWidget()
         box.addWidget(listing)
-        hint = QLabel(t("Модули получают только выбранные тексты. API 1."))
+        hint = QLabel(t("Модули получают только выбранные тексты. API 1.") + "  API 2 · Full")
         hint.setWordWrap(True)
         box.addWidget(hint)
         row = QHBoxLayout()
@@ -277,10 +296,29 @@ class Extensions:
                         texts.append(read_text(Path(name).read_bytes())[0])
                     else:
                         texts.append(raw_text(others[options.index(picked)]["text_edit"]))
-            value = worker_request(parent, op, texts)
+            if spec["api"] == 2:
+                if self.w.tier != "full":
+                    raise ValueError("API 2 · Full")
+                from app.v5.full import run_v2
+
+                if spec["access"] == "selection":
+                    texts = [self.w.space.focused().textCursor().selectedText().replace("\u2029", "\n")]
+                    if not texts[0]:
+                        raise ValueError(t("Выделите диапазон"))
+                value = run_v2(self.w, spec, texts[0], worker_request)
+            else:
+                value = worker_request(parent, op, texts)
+            self.failures.pop(key, None)
             if value is None:
                 return
         except (ValueError, OSError, RuntimeError) as e:
+            self.failures[key] = self.failures.get(key, 0) + 1
+            if self.failures[key] >= 2:
+                from app.v5.common import ask
+
+                if ask(parent, t("Отключить расширение?")):
+                    self.disabled.add(key)
+                    self.persist()
             QMessageBox.warning(parent, t("Ошибка"), str(e))
             return
         if op not in ("csv", "diff"):
@@ -310,7 +348,9 @@ class Extensions:
                 if block.text().startswith(("+", "-")):
                     mark = QTextEdit.ExtraSelection()
                     mark.cursor = QTextCursor(block)
-                    mark.format.setBackground(QColor("#4023b68b" if block.text()[0] == "+" else "#40ec685c"))
+                    mark.format.setBackground(
+                        QColor("#4023b68b" if block.text()[0] == "+" else "#40ec685c")
+                    )
                     mark.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
                     marks.append(mark)
                 block = block.next()

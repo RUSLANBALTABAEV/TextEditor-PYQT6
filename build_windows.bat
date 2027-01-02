@@ -16,7 +16,7 @@ set "ENV_DIR=.venv-build"
 set "PY=%ENV_DIR%\Scripts\python.exe"
 set "LOCK=wheels\build.lock"
 if /i "%~1"=="--run" set "LOCK=wheels\runtime.lock"
-echo TextEditor 4.3 - Windows x64 - offline
+echo TextEditor - Windows x64 - offline
 if not exist "%LOCK%" goto missing
 if exist "%PY%" goto check
 if not defined VIRTUAL_ENV goto launcher
@@ -39,8 +39,10 @@ python -m venv "%ENV_DIR%" || goto failed
 "%PY%" -m pip --version >nul 2>&1
 if errorlevel 1 "%PY%" -m ensurepip --default-pip
 if errorlevel 1 goto failed
+"%PY%" -B preflight.py "%LOCK%" || goto failed
 echo Installing from local wheels. No package index required.
 "%PY%" -m pip --isolated install --no-index --no-cache-dir --no-compile --disable-pip-version-check --only-binary=:all: --find-links=wheels --require-hashes -r "%LOCK%" || goto failed
+if /i "%~1"=="--prepare" goto prepared
 if /i "%~1"=="--run" goto run_editor
 if /i "%~1"=="--installer" goto setup
 if /i "%~1"=="--test" goto test_editor
@@ -48,7 +50,7 @@ if /i "%~1"=="--test" goto test_editor
 goto ready
 :setup
 "%PY%" -B build_exe.py --installer || goto failed
-echo Ready: dist\TextEditor-4.3-x64-Setup.exe
+echo Ready: dist\TextEditor-*-x64-Setup.exe
 :ready
 echo Ready: dist\TextEditor.exe
 popd
@@ -65,11 +67,14 @@ exit /b 0
 "%PY%" -B main.py %EDITOR_OPTIONS% || goto failed
 popd
 exit /b 0
+:prepared
+popd
+exit /b 0
 :python_needed
 echo Install CPython 3.12 x64. If .venv-build was copied from another folder, rename it and retry.
 goto failed
 :missing
-echo Missing offline package list. Extract the complete TextEditor-4.3-Offline.zip.
+echo Missing offline package list. Extract the complete offline ZIP.
 :failed
 echo Operation failed. Review the log above.
 popd

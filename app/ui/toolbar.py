@@ -1,5 +1,6 @@
 from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QLabel, QWidget, QSizePolicy
+from app.v5.editions import NAMES
 from app.utils.constants import APP_TITLE
 from app.utils.icon_manager import icon
 
@@ -14,11 +15,17 @@ class ToolbarManager:
         bar.setObjectName("MainToolbar")
         bar.setMovable(False)
         bar.setIconSize(QSize(20, 20))
-        brand = QLabel(APP_TITLE)
+        brand = QLabel(APP_TITLE + "  ·  " + NAMES[self.editor.tier])
         brand.setObjectName("brand")
         bar.addWidget(brand)
-        for group in ("new open save save_all", "undo redo", "cut copy paste", "find replace",
-                      "minus plus", "print"):
+        for group in (
+            "new open save save_all",
+            "undo redo",
+            "cut copy paste",
+            "find replace",
+            "minus plus",
+            "print",
+        ):
             bar.addSeparator()
             for key in group.split():
                 bar.addAction(self.editor.menu_manager.actions[key])

@@ -1,9 +1,12 @@
 """Запуск TextEditor. Аргументы командной строки могут быть путями к файлам."""
+
 import sys
+
 sys.dont_write_bytecode = True
 
 if __name__ == "__main__" and sys.argv[1:] == ["--text-tool"]:
     from app.worker import run
+
     sys.exit(run())
 
 import tempfile
@@ -44,7 +47,10 @@ def smoke_test(app):
             return 10
         picker.reject()
         license_dialog = LicenseDialog(editor)
-        if APP_TITLE != license_dialog.heading.text() or "MIT License" not in license_dialog.body.toPlainText():
+        if (
+            APP_TITLE != license_dialog.heading.text()
+            or "MIT License" not in license_dialog.body.toPlainText()
+        ):
             return 9
         if not editor.file_manager.open_file(str(path)):
             return 3
@@ -64,11 +70,12 @@ def smoke_test(app):
             editor.apply_preferences()
         from app.features.extensions import worker_request
         from app.features.coding import configure_mode
-        if worker_request(editor, "csv", ["one,two\nПривет,🙂"]) != [["one","two"],["Привет","🙂"]]:
+
+        if worker_request(editor, "csv", ["one,two\nПривет,🙂"]) != [["one", "two"], ["Привет", "🙂"]]:
             return 13
-        configure_mode(editor.get_current_text_edit(),"test.py")
+        configure_mode(editor.get_current_text_edit(), "test.py")
         editor.space.split()
-        if editor.space.second.toPlainText()!="Готово":
+        if editor.space.second.toPlainText() != "Готово":
             return 14
         editor.space.split()
         QTimer.singleShot(100, editor.close)
@@ -89,27 +96,42 @@ def main():
     safe = "--safe-mode" in args
     if safe:
         args.remove("--safe-mode")
-    folder = Path.home() / ".texteditor" / (__version__ + ("-safe" if safe else ""))
+    from app.v5.profile import migrate
+    from app.v5.editions import preview
+    import os
+
     try:
+        root = Path.home() / ".texteditor"
+        if preview() != "open":
+            root = root / ("preview-" + preview())
+        folder = migrate(root, safe)
         instance = Instance(folder)
         if not instance.start(args):
             return 0
     except OSError as exc:
-        QMessageBox.critical(None, APP_TITLE, t("Закройте другой экземпляр TextEditor и повторите попытку.")
-                             + "\n" + str(exc))
+        QMessageBox.critical(
+            None,
+            APP_TITLE,
+            t("Закройте другой экземпляр TextEditor и повторите попытку.") + "\n" + str(exc),
+        )
         return 1
     try:
         editor = TextEditorApp(profile=folder, safe=safe)
+
         def open_requested(paths):
             if editor.isMinimized():
                 editor.showNormal()
             editor.open_paths(paths)
             editor.raise_()
             editor.activateWindow()
+
         instance.requested.connect(open_requested)
         editor.show()
         editor.open_paths(args)
-        QTimer.singleShot(0, lambda: editor.recovery.offer(startup=True))
+        from app.v5.common import guard
+
+        if not args and not os.getenv("TEXTEDITOR_VERIFY"):
+            QTimer.singleShot(0, guard(editor, editor.tools5.startup))
         return app.exec()
     finally:
         instance.stop()

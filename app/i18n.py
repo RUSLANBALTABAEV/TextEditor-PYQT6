@@ -6,6 +6,94 @@ from PyQt6.QtWidgets import QApplication
 LANGUAGES = {"ru": "Русский", "en": "English", "uz": "O‘zbekcha"}
 _language = "ru"
 _MESSAGES = """
+Центр восстановления|Recovery center|Tiklash markazi
+Восстановить|Restore|Tiklash
+Откат замены|Roll back replacement|Almashtirishni bekor qilish
+Конфликты|Conflicts|Ziddiyatlar
+Основа|Base|Asos
+Локально|Local|Mahalliy
+На диске|On disk|Diskda
+Вставить выделение|Insert selection|Tanlanganini qo‘yish
+Результат в новой вкладке|Result in a new tab|Natija yangi varaqda
+Скрытые символы|Show whitespace|Yashirin belgilar
+Кодировка и переносы|Encoding and line endings|Kodlash va satr oxiri
+Нормализовать|Normalize|Birxillashtirish
+Редакция и активация|Edition and activation|Nashr va faollashtirish
+Сборка|Build|Yig‘ma
+Диагностика|Diagnostics|Diagnostika
+Палитра команд|Command palette|Buyruqlar ro‘yxati
+Руководство|User guide|Qo‘llanma
+Проект|Project|Loyiha
+Документ|Document|Hujjat
+Анализ|Analysis|Tahlil
+Открыть руководство?|Open guide?|Qo‘llanma ochilsinmi?
+Перезапустите программу.|Restart the application.|Dasturni qayta ishga tushiring.
+Активация|Activate|Faollashtirish
+Недопустимое сочетание|Invalid shortcut|Noto‘g‘ri tugmalar
+Уже используется|Already in use|Band
+Сбросить сочетания?|Reset shortcuts?|Tugmalar tiklansinmi?
+Изменить сочетание|Change shortcut|Tugmalarni o‘zgartirish
+Сбросить сочетания|Reset shortcuts|Tugmalarni tiklash
+Добавить папку|Add folder|Jild qo‘shish
+Папки проекта|Project folders|Loyiha jildlari
+Сохранить проект|Save project|Loyihani saqlash
+Открыть проект|Open project|Loyihani ochish
+Предыдущий проект|Previous project|Oldingi loyiha
+Найти файл|Find file|Fayl izlash
+Открыть справа|Open on right|O‘ngda ochish
+Перенести вправо|Move right|O‘ngga ko‘chirish
+Вернуть влево|Return to left|Chapga qaytarish
+Фокус|Focus mode|Diqqat rejimi
+Следующее совпадение|Select next occurrence|Keyingi moslik
+Пропустить совпадение|Skip occurrence|Moslikni o‘tkazish
+Убрать курсор|Remove cursor|Kursorni olib tashlash
+Прямоугольное выделение|Column selection|Ustun bo‘ylab tanlash
+Строки вверх|Move lines up|Satrlarni yuqoriga ko‘chirish
+Строки вниз|Move lines down|Satrlarni pastga ko‘chirish
+Дублировать строки|Duplicate lines|Satrlarni nusxalash
+Увеличить отступ|Indent|Chekinishni oshirish
+Уменьшить отступ|Outdent|Chekinishni kamaytirish
+Верхний регистр|Uppercase|Katta harflar
+Нижний регистр|Lowercase|Kichik harflar
+Шаблоны|Snippets|Namunalar
+Выделение в шаблон|Save selection as snippet|Tanlovni namuna qilib saqlash
+Экспорт шаблонов|Export snippets|Namunalarni eksport qilish
+Импорт шаблонов|Import snippets|Namunalarni import qilish
+Структура документа|Document outline|Hujjat tuzilishi
+Свернуть блок|Toggle fold|Blokni yig‘ish
+Раскрыть всё|Unfold all|Barchasini yoyish
+Экспорт Markdown|Export Markdown|Markdown eksporti
+Орфография|Check spelling|Imloni tekshirish
+Загрузить словарь|Load dictionary|Lug‘at yuklash
+Предыдущая структура|Last valid outline|Oxirgi to‘g‘ri tuzilish
+Добавить в словарь?|Add to dictionary?|Lug‘atga qo‘shilsinmi?
+Без пробелов|Ignore whitespace|Bo‘shliqlarni hisobga olmaslik
+Сравнение устарело|Comparison is stale|Taqqoslash eskirgan
+Перенести блок|Apply block|Blokni qo‘llash
+Включить локальный Git?|Enable local Git?|Mahalliy Git yoqilsinmi?
+Журнал и поиск|Log viewer and search|Jurnalni ko‘rish va izlash
+Большая таблица CSV|Paged CSV|Sahifalangan CSV
+Сравнить по блокам|Compare by block|Bloklar bo‘yicha taqqoslash
+Состояние Git|Git status|Git holati
+История Git|Git history|Git tarixi
+Отключить Git|Disable Git|Gitni o‘chirish
+Исключения|Exclusions|Istisnolar
+Маски из корня без отрицаний|Root patterns, no negations|Asosiy jild andozalari, inkorsiz
+Запросы|Saved searches|Saqlangan so‘rovlar
+Имя|Name|Nomi
+Сохранить запрос|Save search|So‘rovni saqlash
+Папки через |Folders separated by|Jild ajratgichi
+Отключить расширение?|Disable extension?|Kengaytma o‘chirilsinmi?
+Индекс устарел|Outdated index|Indeks eskirgan
+Следить|Follow tail|Oxirini kuzatish
+Назад|Back|Orqaga
+Байт|Byte|Bayt
+Экспорт выделения|Export selection|Tanlovni eksport qilish
+Фильтр страницы|Filter page|Sahifani filtrlash
+Путь недоступен|Path unavailable|Manzil mavjud emas
+Файл изменён. Открыть заново?|File changed. Reopen?|Fayl o‘zgardi. Qayta ochilsinmi?
+Столбцы|Columns|Ustunlar
+Выделите диапазон|Select a range|Oraliqni tanlang
 Файл|File|Fayl
 Новый|New|Yangi
 Открыть…|Open…|Ochish…

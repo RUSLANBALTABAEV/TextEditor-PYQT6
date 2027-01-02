@@ -7,7 +7,7 @@ ManifestDPIAware true
 !include "Sections.nsh"
 !include "FileFunc.nsh"
 
-!define PRODUCT "TextEditor"
+!define PRODUCT "TextEditor ${EDITION}"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TextEditorPyQt"
 !define FILEKEY "Software\Classes\TextEditorPyQt.Document"
 !define SHELLKEY "Software\Classes\*\shell\TextEditorPyQt"
@@ -130,6 +130,9 @@ Section "$(core)" Core
   StrCmp $2 "0" copyFailed
   File "LICENSE.txt"
   File "NOTICE.txt"
+  File "COPYING"
+  File "COPYING.LESSER"
+  File "THIRD_PARTY.md"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors setupFailed
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "TextEditor"
@@ -265,6 +268,9 @@ removeLinks:
   ${EndIf}
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\NOTICE.txt"
+  Delete "$INSTDIR\COPYING"
+  Delete "$INSTDIR\COPYING.LESSER"
+  Delete "$INSTDIR\THIRD_PARTY.md"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${APPKEY}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'

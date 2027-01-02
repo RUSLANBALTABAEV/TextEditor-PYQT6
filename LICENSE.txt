@@ -1,4 +1,12 @@
-TextEditor 4.3
+TextEditor 5.0
+
+TextEditor application with the supplied PyQt6 bindings
+GNU General Public License version 3. See COPYING.
+The price of a distribution or an order certificate does not limit
+the recipient's rights under the GPL. Qt and other dependencies have
+their own licenses. See THIRD_PARTY.md and the components' notices.
+
+Original source notice follows. See also NOTICE.txt.
 
 MIT License
 

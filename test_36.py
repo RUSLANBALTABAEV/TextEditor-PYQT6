@@ -1,4 +1,4 @@
-"""TextEditor 4.3 integration checks. Every profile and document is disposable."""
+"""TextEditor 5.0 integration checks. Every profile and document is disposable."""
 import json
 import os
 from pathlib import Path
@@ -64,9 +64,9 @@ class Release36(unittest.TestCase):
         return p
 
     def test_version(self):
-        self.assertEqual(__version__, "4.3")
-        self.assertIn("4.3", self.w.windowTitle())
-        self.assertIn("4.3", (ROOT / "build_windows.bat").read_text(encoding="utf-8"))
+        self.assertEqual(__version__, "5.0")
+        self.assertIn("5.0", self.w.windowTitle())
+        self.assertIn("preflight.py", (ROOT / "build_windows.bat").read_text(encoding="utf-8"))
 
     def test_languages(self):
         self.edit.insertPlainText("Salom")
@@ -497,7 +497,7 @@ app.exec()
         self.addCleanup(instance.stop)
         received = []
         instance.requested.connect(received.append)
-        p = self.write("имя с пробелом & 4.3.txt")
+        p = self.write("имя с пробелом & 5.0.txt")
         code = """
 from app.core.instance import Instance
 from PyQt6.QtCore import QCoreApplication

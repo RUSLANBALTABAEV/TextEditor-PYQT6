@@ -1,12 +1,24 @@
 """Диалоги и локализация. Все окна используют палитру редактора."""
+
 from pathlib import Path
 import sys
 
 from app.i18n import t, use_language
 from PyQt6.QtGui import QFont, QFontInfo
-from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QFontDialog,
-                             QLabel, QPushButton, QVBoxLayout, QTextBrowser, QGroupBox, QLineEdit)
+from PyQt6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QFontDialog,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QTextBrowser,
+    QGroupBox,
+    QLineEdit,
+)
 
+from app.v5.editions import NAMES
 from app.utils.constants import APP_TITLE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +31,7 @@ def configure_ui():
         app.setStyle("Fusion")
         if sys.platform == "win32":
             from PyQt6.QtGui import QFontDatabase
+
             fonts = QFontDatabase.families()
             for family in ("Segoe UI Variable Text", "Segoe UI"):
                 if family in fonts:
@@ -66,7 +79,7 @@ class LicenseDialog(QDialog):
         self.heading = QLabel(APP_TITLE)
         self.heading.setObjectName("dialogHeading")
         layout.addWidget(self.heading)
-        layout.addWidget(QLabel(t("Лицензия исходного кода")))
+        layout.addWidget(QLabel(NAMES[editor.tier] + "  ·  " + t("Лицензия исходного кода")))
         self.body = QTextBrowser()
         self.body.setOpenExternalLinks(False)
         self.body.setAccessibleName(t("Текст лицензии"))

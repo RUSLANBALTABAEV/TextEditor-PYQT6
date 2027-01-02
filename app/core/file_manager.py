@@ -1,4 +1,5 @@
 """Работа с документами. Сохранение всегда привязано к конкретному виджету."""
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from app.i18n import t
@@ -9,7 +10,15 @@ from PyQt6.QtGui import QTextDocument
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrintPreviewDialog
 from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
-from app.core.storage import atomic_write, encoded_text, fingerprint, read_text, same_path, raw_text
+from app.core.storage import (
+    track_original,
+    atomic_write,
+    encoded_text,
+    fingerprint,
+    read_text,
+    same_path,
+    raw_text,
+)
 from app.utils.constants import ENCODINGS, FILE_FILTERS
 
 Button = QMessageBox.StandardButton
@@ -25,6 +34,17 @@ class FileManager:
             self.editor.new_tab()
         self.editor.get_current_text_edit().setFocus()
 
+    def select_tab(self, tab):
+        w = self.editor
+        edit = tab["text_edit"]
+        if w.tools5.projects:
+            if not w.tab_widget.isTabVisible(w.tab_widget.indexOf(edit)):
+                w.tools5.projects.view(edit)
+                return
+            w.tools5.projects.active = None
+        w.tab_widget.setCurrentWidget(edit)
+        edit.setFocus()
+
     def opened(self, path, exclude=None):
         for tab in self.editor.tab_data.values():
             if tab is not exclude and tab["file_path"] and same_path(tab["file_path"], path):
@@ -32,7 +52,9 @@ class FileManager:
         return None
 
     def filters(self):
-        return FILE_FILTERS.replace("Текстовые файлы", t("Текстовые файлы")).replace("Все файлы", t("Все файлы"))
+        return FILE_FILTERS.replace("Текстовые файлы", t("Текстовые файлы")).replace(
+            "Все файлы", t("Все файлы")
+        )
 
     def open_many(self):
         paths, _ = QFileDialog.getOpenFileNames(self.editor, t("Открыть"), "", self.filters())
@@ -52,8 +74,9 @@ class FileManager:
         return True
 
     def choose_encoding(self):
-        label, ok = QInputDialog.getItem(self.editor, t("Открыть в кодировке…"),
-                                        t("Кодировка файла"), list(ENCODINGS.values()), 0, False)
+        label, ok = QInputDialog.getItem(
+            self.editor, t("Открыть в кодировке…"), t("Кодировка файла"), list(ENCODINGS.values()), 0, False
+        )
         if ok:
             self.open_file(encoding=next(k for k, v in ENCODINGS.items() if v == label))
 
@@ -68,7 +91,7 @@ class FileManager:
                 raise OSError(t("Обычный файл не найден — {}", path))
             existing = self.opened(path)
             if existing:
-                self.editor.tab_widget.setCurrentWidget(existing["text_edit"])
+                self.select_tab(existing)
                 if not quiet:
                     self.editor.note_recent(path)
                 return True
@@ -80,8 +103,10 @@ class FileManager:
                 return True
             data = path.read_bytes()
             content, encoding, bom, newline = read_text(data, encoding)
-            self.editor.new_tab(str(path), content, encoding=encoding, bom=bom,
-                                newline=newline, digest=fingerprint(data))
+            self.editor.new_tab(
+                str(path), content, encoding=encoding, bom=bom, newline=newline, digest=fingerprint(data)
+            )
+            track_original(self.editor.get_current_tab_data(), data)
             if not quiet:
                 self.editor.note_recent(path)
             return True
@@ -103,8 +128,11 @@ class FileManager:
         if tab is None:
             return False
         path, _ = QFileDialog.getSaveFileName(
-            self.editor, t("Сохранить как UTF-8…" if utf8 else "Сохранить как…"),
-            tab["file_path"] or "", self.filters())
+            self.editor,
+            t("Сохранить как UTF-8…" if utf8 else "Сохранить как…"),
+            tab["file_path"] or "",
+            self.filters(),
+        )
         if not path:
             return False
         return self._save(tab, Path(path), utf8=utf8)
@@ -137,7 +165,9 @@ class FileManager:
         try:
             data = encoded_text(tab, encoding, bom)
         except UnicodeEncodeError as exc:
-            raise ValueError(t("Новые символы не помещаются в {}. Сохраните как UTF-8.", ENCODINGS[encoding])) from exc
+            raise ValueError(
+                t("Новые символы не помещаются в {}. Сохраните как UTF-8.", ENCODINGS[encoding])
+            ) from exc
         if (auto or self.editor.keep_versions) and previous is not None:
             self.editor.autosave_manager.backup(path, previous)
         # Во время кодирования и резервирования файл могли изменить извне.
@@ -148,11 +178,18 @@ class FileManager:
             self.editor.note_recent(path)
         tab.pop("untitled", None)
         self.editor.recovery.forget(tab)
-        tab.update(file_path=str(path), name=path.name, encoding=encoding, bom=bom,
-                   digest=fingerprint(data), modified=False)
+        tab.update(
+            file_path=str(path),
+            name=path.name,
+            encoding=encoding,
+            bom=bom,
+            digest=fingerprint(data),
+            modified=False,
+        )
+        track_original(tab, data)
         tab["text_edit"].document().setModified(False)
-        tab.pop("conflict",None)
-        configure_mode(tab["text_edit"],path.name)
+        tab.pop("conflict", None)
+        configure_mode(tab["text_edit"], path.name)
         self.editor.space.watch()
         self.editor.space.sync()
         self.editor.refresh_tab(tab)
@@ -195,7 +232,9 @@ class FileManager:
     def export_pdf(self, path=None):
         if not path:
             suggestion = Path(self.editor.get_current_tab_data()["name"]).stem + ".pdf"
-            path, _ = QFileDialog.getSaveFileName(self.editor, t("Экспорт в PDF…"), suggestion, "PDF (*.pdf)")
+            path, _ = QFileDialog.getSaveFileName(
+                self.editor, t("Экспорт в PDF…"), suggestion, "PDF (*.pdf)"
+            )
         if not path:
             return False
         try:

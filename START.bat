@@ -32,14 +32,14 @@ set "EDITOR_PY=%~1"
 exit /b 0
 
 :launch
-echo TextEditor 4.3 - using "%EDITOR_PY%"
+echo TextEditor - using "%EDITOR_PY%"
 "%EDITOR_PY%" -B main.py %EDITOR_OPTIONS%
 if errorlevel 1 goto failed
 :done
 popd
 exit /b 0
 :incomplete
-echo Extract the complete TextEditor-4.3-Offline.zip or activate a venv with PyQt6 6.7.
+echo Extract the complete offline ZIP or activate a venv with PyQt6 6.7.
 :failed
 echo The editor could not start. See the error above.
 popd

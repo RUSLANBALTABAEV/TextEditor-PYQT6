@@ -332,7 +332,7 @@ class BuildRegression(unittest.TestCase):
             build_exe.make_version_file(path)
             data = path.read_text(encoding="utf-8")
             compile(data, str(path), "eval")
-            self.assertIn("filevers=(4, 3, 0, 0)", data)
+            self.assertIn("filevers=(5, 0, 0, 0)", data)
 
 
 if __name__ == "__main__":

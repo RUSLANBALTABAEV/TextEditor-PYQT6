@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (
 from app.features.coding import MarkdownDock, check_json
 from app.features.large import LIMIT, Reader
 from app.ui.document import DocumentEdit
-from app.core.storage import raw_text, read_text, atomic_write, fingerprint
+from app.core.storage import track_original, raw_text, read_text, atomic_write, fingerprint
 from app.ui.folder_search import FolderSearch
 from app.i18n import t, LANGUAGES
 from app.features.theme_manager import THEMES
@@ -116,14 +116,14 @@ class Workspace(QObject):
     def translate(self):
         for b, label in self.labels:
             b.setText(t(label))
-        if self.explorer:
+        if self.explorer and self.root:
             self.explorer.setWindowTitle(t("Папка") + "  ·  " + self.root.name)
         self.disk_status()
 
     def focused(self):
         if self.second is not None and self.second.hasFocus():
             return self.second
-        return self.w.get_current_text_edit()
+        return self.w.right_view() or self.w.get_current_text_edit()
 
     def split(self, horizontal=True):
         mode = Qt.Orientation.Horizontal if horizontal else Qt.Orientation.Vertical
@@ -143,7 +143,7 @@ class Workspace(QObject):
             edit.cursorPositionChanged.connect(self.w.update_status)
             self.splitter.addWidget(edit)
         self.sync()
-        self.splitter.setSizes([10000, 10000])
+        self.splitter.setSizes([10000] * self.splitter.count())
 
     def sync(self):
         edit = self.w.get_current_text_edit()
@@ -284,11 +284,13 @@ class Workspace(QObject):
             data, (text, enc, bom, eol) = result
             edit = tab["text_edit"]
             pos = edit.textCursor().position()
+            tab.pop("format_dirty", None)
             edit.setPlainText(text)
             edit.document().setModified(False)
             edit.bookmarks.clear()
             self.w.set_position(edit, pos)
             tab.update(encoding=enc, bom=bom, newline=eol, digest=fingerprint(data), conflict=False)
+            track_original(tab, data)
             self.watch()
             self.sync()
             self.w.refresh_tab(tab)
@@ -299,7 +301,12 @@ class Workspace(QObject):
             self.w.extensions.diff(result[1][0], raw_text(self.focused()))
 
     def reader(self, path, encoding=None):
-        dialog = Reader(self.w, path, encoding)
+        cls = Reader
+        if self.w.tier == "full":
+            from app.v5.stream import Log
+
+            cls = Log
+        dialog = cls(self.w, path, encoding)
         dialog.show()
         dialog.raise_()
         return dialog

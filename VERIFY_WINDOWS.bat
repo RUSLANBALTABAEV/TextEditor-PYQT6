@@ -3,7 +3,7 @@ setlocal
 set "PYTHONDONTWRITEBYTECODE=1"
 pushd "%~dp0" || exit /b 1
 echo Windows installation test. Use a disposable test account.
-echo This will install, run, update and uninstall TextEditor 4.3.
+echo This will install, run, update and uninstall TextEditor.
 echo Use build_installer.bat first. An existing installation blocks this check.
 choice /c YN /n /m "Run the installation test? [Y/N] "
 if errorlevel 2 goto cancel

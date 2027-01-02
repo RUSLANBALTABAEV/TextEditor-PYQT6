@@ -69,6 +69,8 @@ class DocumentEdit(QPlainTextEdit):
     def __init__(self, colors):
         super().__init__()
         self.colors = colors
+        self.pairs = []
+        self.multi = None
         self.matches = []
         self.bookmarks = Bookmarks(self)
         self.indent = 4
@@ -118,7 +120,9 @@ class DocumentEdit(QPlainTextEdit):
         selection.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
         selection.cursor = self.textCursor()
         selection.cursor.clearSelection()
-        self.setExtraSelections([selection, *self.matches])
+        self.setExtraSelections(
+            [selection, *self.matches, *self.pairs, *(self.multi.marks() if self.multi else [])]
+        )
         self.gutter.update()
 
     def focusInEvent(self, event):
@@ -126,7 +130,55 @@ class DocumentEdit(QPlainTextEdit):
         if hasattr(self.window(), "statusbar_manager"):
             self.window().update_status()
 
+    def mousePressEvent(self, event):
+        if self.multi:
+            self.multi.clear()
+        super().mousePressEvent(event)
+
+    def setTextCursor(self, cursor):
+        if not cursor.block().isVisible():
+            doc = self.document()
+            b = doc.begin()
+            while b.isValid():
+                if not b.isVisible():
+                    b.setVisible(True)
+                    b.setLineCount(1)
+                b = b.next()
+            doc.markContentsDirty(0, doc.characterCount())
+        super().setTextCursor(cursor)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not getattr(self, "code_mode", ""):
+            return
+        b = self.firstVisibleBlock()
+        painter = QPainter(self.viewport())
+        color = QColor(self.colors["subtle"])
+        color.setAlpha(70)
+        painter.setPen(color)
+        while b.isValid():
+            rect = self.blockBoundingGeometry(b).translated(self.contentOffset())
+            if rect.top() > event.rect().bottom():
+                break
+            if b.isVisible():
+                text = b.text()[:200].expandtabs(self.indent)
+                count = len(text) - len(text.lstrip())
+                for col in range(self.indent, count + 1, self.indent):
+                    x = int(
+                        self.contentOffset().x()
+                        + self.document().documentMargin()
+                        + col * self.fontMetrics().horizontalAdvance(" ")
+                    )
+                    painter.drawLine(x, int(rect.top()), x, int(rect.bottom()))
+            b = b.next()
+        painter.end()
+
     def keyPressEvent(self, event):
+        if getattr(self, "placeholders", []) and event.key() == Qt.Key.Key_Tab:
+            self.setTextCursor(self.placeholders.pop(0))
+            return
+        if self.multi and self.multi.key(event):
+            return
         if not key_for_code(self, event):
             super().keyPressEvent(event)
 

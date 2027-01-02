@@ -54,14 +54,14 @@ class InstallerTests(unittest.TestCase):
     def test_all_files_and_payload(self):
         def fake_run(cmd, cwd, **kwargs):
             self.assertEqual(cmd[0], str(self.compiler))
-            self.assertTrue(any(x.endswith("DAPPVERSION=4.3") for x in cmd))
+            self.assertTrue(any(x.endswith("DAPPVERSION=5.0") for x in cmd))
             self.assertTrue(kwargs["check"])
             self.assertEqual({p.name for p in cwd.iterdir()},
-                             {"TextEditor.exe", "TextEditor.nsi", "LICENSE.txt", "NOTICE.txt"})
+                             {"TextEditor.exe", "TextEditor.nsi", "LICENSE.txt", "NOTICE.txt","COPYING","COPYING.LESSER","THIRD_PARTY.md"})
             (cwd / inst.SETUP_NAME).write_bytes(sample_pe(b"\x4c\x01") + (cwd / "TextEditor.exe").read_bytes())
         with patch.object(inst.subprocess, "run", side_effect=fake_run):
             result = inst.compile_installer(self.exe, self.root, self.compiler)
-            self.assertEqual(result.name, "TextEditor-4.3-x64-Setup.exe")
+            self.assertEqual(result.name, "TextEditor-5.0-x64-Setup.exe")
             self.assertIn(self.exe.read_bytes(), result.read_bytes())
 
     def test_wrong_embedded_executable(self):

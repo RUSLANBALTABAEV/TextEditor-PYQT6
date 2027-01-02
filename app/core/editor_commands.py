@@ -29,6 +29,8 @@ class EditorCommands:
         return self.editor.space.focused()
 
     def undo(self):
+        if self.current().multi:
+            self.current().multi.clear()
         self.current().undo()
 
     def redo(self):
@@ -41,7 +43,13 @@ class EditorCommands:
         self.current().copy()
 
     def paste(self):
-        self.current().paste()
+        edit = self.current()
+        if getattr(edit, "multi", None):
+            from PyQt6.QtWidgets import QApplication
+
+            edit.multi.write(QApplication.clipboard().text())
+        else:
+            edit.paste()
 
     def delete(self):
         self.current().textCursor().removeSelectedText()
@@ -64,6 +72,13 @@ class EditorCommands:
     def refresh_all(self):
         for edit in self.editor.tab_data:
             self.setup_edit(edit)
+        projects = getattr(getattr(self.editor, "tools5", None), "projects", None)
+        if projects:
+            for i in range(projects.right.count()):
+                view = projects.right.widget(i)
+                view.colors = self.editor.theme_manager.get_theme_colors()
+                self.setup_edit(view)
+                view.highlight()
         if self.editor.space.second is not None:
             self.setup_edit(self.editor.space.second)
         self.editor.update_status()
@@ -77,8 +92,11 @@ class EditorCommands:
         if not isinstance(value, str) or not value.partition(",")[0].strip() or len(value) > 1024:
             return
         font = QFont()
-        if (font.fromString(value) and 1 <= font.pointSizeF() <= 512
-                and font.family() in QFontDatabase.families()):
+        if (
+            font.fromString(value)
+            and 1 <= font.pointSizeF() <= 512
+            and font.family() in QFontDatabase.families()
+        ):
             self.base_font = font
             self.font = QFont(font)
 
@@ -88,7 +106,9 @@ class EditorCommands:
             if dialog.exec() == QDialog.DialogCode.Accepted:
                 chosen = dialog.selectedFont()
                 if not 1 <= chosen.pointSizeF() <= 512:
-                    QMessageBox.information(self.editor, t("Шрифт"), t("Выберите размер от 1 до 512 пунктов."))
+                    QMessageBox.information(
+                        self.editor, t("Шрифт"), t("Выберите размер от 1 до 512 пунктов.")
+                    )
                     return
                 self.base_font = QFont(chosen)
                 self.zoom_reset()
@@ -111,7 +131,12 @@ class EditorCommands:
 
     def show_statistics(self):
         text = raw_text(self.current())
-        stats = (("Строк", self.current().blockCount()), ("Слов", len(text.split())),
-                 ("Символов", len(text)), ("Без пробельных символов", sum(not c.isspace() for c in text)))
-        QMessageBox.information(self.editor, t("Статистика документа"),
-                                "\n".join(f"{t(key)}   {n}" for key, n in stats))
+        stats = (
+            ("Строк", self.current().blockCount()),
+            ("Слов", len(text.split())),
+            ("Символов", len(text)),
+            ("Без пробельных символов", sum(not c.isspace() for c in text)),
+        )
+        QMessageBox.information(
+            self.editor, t("Статистика документа"), "\n".join(f"{t(key)}   {n}" for key, n in stats)
+        )

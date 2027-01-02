@@ -156,7 +156,10 @@ def key_for_code(edit, event):
         c.insertText(text + selected + pairs[text])
         c.movePosition(QTextCursor.MoveOperation.Left)
     elif (
-        event.key() == Qt.Key.Key_Backspace and left and pairs.get(left[-1]) == right and not c.hasSelection()
+        event.key() == Qt.Key.Key_Backspace
+        and left
+        and pairs.get(left[-1]) == right
+        and not c.hasSelection()
     ):
         c.beginEditBlock()
         c.deleteChar()
@@ -214,3 +217,20 @@ class MarkdownDock(QDockWidget):
         edit = self.w.get_current_text_edit()
         if self.isVisible() and edit:
             self.browser.render_markdown(raw_text(edit))
+            self.sync(edit)
+
+    def sync(self, edit):
+        if not self.isVisible() or edit is not self.w.get_current_text_edit():
+            return
+        line = edit.firstVisibleBlock().blockNumber() + 1
+        hits = [s for a, b, s in getattr(edit, "outline", []) if a <= line]
+        if hits and edit.code_mode in (".md", ".markdown"):
+            c = self.browser.document().find(hits[-1])
+            if not c.isNull():
+                self.browser.verticalScrollBar().setValue(
+                    int(self.browser.document().documentLayout().blockBoundingRect(c.block()).top())
+                )
+                return
+        src = edit.verticalScrollBar()
+        dst = self.browser.verticalScrollBar()
+        dst.setValue(round(src.value() * dst.maximum() / max(1, src.maximum())))

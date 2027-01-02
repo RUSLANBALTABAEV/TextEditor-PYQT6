@@ -1,4 +1,5 @@
 """Общие операции с байтами. Для текстовых файлов учитываем BOM и концы строк."""
+
 from app.i18n import t
 import codecs
 import hashlib
@@ -9,8 +10,10 @@ from PyQt6.QtCore import QIODevice, QSaveFile
 from app.utils.constants import ENCODINGS
 
 BOMS = {
-    "utf-32-le": codecs.BOM_UTF32_LE, "utf-32-be": codecs.BOM_UTF32_BE,
-    "utf-8": codecs.BOM_UTF8, "utf-16-le": codecs.BOM_UTF16_LE,
+    "utf-32-le": codecs.BOM_UTF32_LE,
+    "utf-32-be": codecs.BOM_UTF32_BE,
+    "utf-8": codecs.BOM_UTF8,
+    "utf-16-le": codecs.BOM_UTF16_LE,
     "utf-16-be": codecs.BOM_UTF16_BE,
 }
 
@@ -51,7 +54,7 @@ def read_text(data, preferred=None):
             break
     for encoding in choices:
         try:
-            text = data[len(bom):].decode(encoding)
+            text = data[len(bom) :].decode(encoding)
             break
         except UnicodeDecodeError:
             if encoding == choices[-1]:
@@ -70,7 +73,7 @@ def raw_text(edit):
 
 
 def encoded_text(tab, encoding, bom):
-    text = raw_text(tab["text_edit"]).replace("\n", tab["newline"])
+    text = physical_text(tab, raw_text(tab["text_edit"]))
     return bom + text.encode(encoding)
 
 
@@ -80,3 +83,33 @@ def same_path(a, b):
         return a.samefile(b)
     except OSError:
         return a.resolve() == b.resolve()
+
+
+def track_original(tab, data):
+    import re
+
+    original = data[len(tab["bom"]) :].decode(tab["encoding"])
+    tab["base"] = original.replace("\r\n", "\n").replace("\r", "\n")
+    tab.pop("normalize", None)
+    tab.pop("format_dirty", None)
+    tab["mixed"] = original if re.search(r"[\r\n]", original.replace(tab["newline"], "")) else None
+    if tab["newline"] in ("\n", "\r") and "\r\n" in original:
+        tab["mixed"] = original
+
+
+def physical_text(tab, text):
+    """Reuse physical endings on matched lines. A new line uses the configured default."""
+    import re, difflib
+
+    default = tab["newline"]
+    if not tab.get("mixed") or tab.get("normalize"):
+        return text.replace("\n", default)
+    endings = re.findall(r"\r\n|\r|\n", tab["mixed"])
+    old = tab["base"].split("\n")
+    new = text.split("\n")
+    result = [default] * (len(new) - 1)
+    for op, a, b, c, d in difflib.SequenceMatcher(None, old, new).get_opcodes():
+        if op == "equal" or op == "replace" and b - a == d - c:
+            for k in range(min(b - a, len(endings) - a, len(result) - c)):
+                result[c + k] = endings[a + k]
+    return "".join(x + y for x, y in zip(new, result)) + new[-1]

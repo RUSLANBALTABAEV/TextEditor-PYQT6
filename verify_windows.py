@@ -48,11 +48,11 @@ def editor_window(filename):
     user = ctypes.WinDLL("user32", use_last_error=True)
     user.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user.FindWindowW.restype = wintypes.HWND
-    return user.FindWindowW(None, f"{filename} — TextEditor {__version__}")
+    return user.FindWindowW(None, f"{filename} — TextEditor {__version__} · Open Source")
 
 
 def check_editor(exe, work):
-    env = dict(os.environ, USERPROFILE=str(work), HOME=str(work))
+    env = dict(os.environ, TEXTEDITOR_VERIFY="1",USERPROFILE=str(work), HOME=str(work))
     subprocess.run([exe, "--smoke-test"], check=True, env=env, timeout=120)
     print("PASS installed app smoke test", flush=True)
     a = work / "Первый документ.txt"
@@ -119,7 +119,7 @@ def verify():
     require(value(OPENWITH, "TextEditorPyQt.Document") is None, "Existing file integration detected")
     original_default = value(DEFAULT, "ProgId")
     # The installer must only target this disposable test directory. NSIS /D is always last.
-    with tempfile.TemporaryDirectory(prefix="Editor43-") as d:
+    with tempfile.TemporaryDirectory(prefix="Editor50-") as d:
         work = Path(d)
         target = work / "Проверка TextEditor"
         uninstaller = target / "Uninstall.exe"
@@ -170,7 +170,7 @@ def verify():
         require(
             marker.read_bytes() == b"KEEP" and test_document.read_bytes() == b"hello", "User files changed"
         )
-        require((work / ".texteditor" / __version__ / "session.json").is_file(), "Test profile missing")
+        require((work / ".texteditor" / __version__.split(".")[0] / "session.json").is_file(), "Test profile missing")
         require(value(DEFAULT, "ProgId") == original_default, "Default application changed")
         print("PASS uninstall, registry cleanup, document and profile preservation", flush=True)
 

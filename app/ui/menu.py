@@ -8,6 +8,7 @@ from app.ui.dialogs import LicenseDialog
 from app.i18n import t
 from app.features.coding import lines
 from app.ui.updater import updates
+from app.v5.editions import NAMES
 from app.utils.constants import APP_TITLE
 
 THEME_NAMES = {
@@ -32,7 +33,8 @@ class MenuManager:
                 obj.setTitle(t(label))
             else:
                 obj.setText(t(label))
-                obj.setToolTip(t(label) + (f"  ({key})" if key else ""))
+                shortcut = obj.shortcut().toString()
+                obj.setToolTip(t(label) + (f"  ({shortcut})" if shortcut else ""))
         self.refresh_recent()
 
     def create_menu(self):
@@ -207,7 +209,11 @@ class MenuManager:
             self.editor.autosave_manager.set_autosave_interval(minutes)
 
     def show_help(self):
-        lines = [f"{key}    {t(label)}" for _, label, key in self.labels if key]
+        lines = [
+            f"{a.shortcut().toString()}    {t(label)}"
+            for a, label, _ in self.labels
+            if isinstance(a, QAction) and not a.shortcut().isEmpty()
+        ]
         middle = (len(lines) + 1) // 2
         rows = "".join(
             f"<tr><td>{line}</td><td>{lines[i + middle] if i + middle < len(lines) else ''}</td></tr>"
@@ -219,7 +225,9 @@ class MenuManager:
         QMessageBox.about(
             self.editor,
             t("О программе"),
-            f"<h2>{APP_TITLE}</h2>" + t("Текстовый редактор на Python и PyQt6") + "<br>Text Editor Team",
+            f"<h2>{APP_TITLE} · {NAMES[self.editor.tier]}</h2>"
+            + t("Текстовый редактор на Python и PyQt6")
+            + "<br>Text Editor Team",
         )
 
     def show_license(self):

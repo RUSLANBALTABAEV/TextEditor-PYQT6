@@ -121,15 +121,15 @@ class Publisher(Files):
         self.folder = self.root / "private"
         self.key = publisher(self.public, self.folder)
         self.pk = self.public.read_bytes()
-        self.package = self.root / "TextEditor-4.4-x64-Setup.exe"
+        self.package = self.root / "TextEditor-5.1-x64-Setup.exe"
         self.package.write_bytes(b"test fixture")
-        self.manifest = sign(self.package, self.key, "4.4")
+        self.manifest = sign(self.package, self.key, "5.1")
         self.data = self.manifest.read_bytes()
         self.cache = self.root / "cache"
 
     def test_signed_offline_installation(self):
         data, info = check(self.manifest, self.pk, False)
-        self.assertEqual(info["version"], "4.4")
+        self.assertEqual(info["version"], "5.1")
         target = stage(self.manifest, data, self.pk, False, self.cache, self.stop)
         self.assertEqual(target.read_bytes(), self.package.read_bytes())
         self.assertEqual((target.parent / "release.json").read_bytes(), data)

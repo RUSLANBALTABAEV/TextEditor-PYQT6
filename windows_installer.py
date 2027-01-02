@@ -1,4 +1,5 @@
 """Второй этап сборки. Передаём NSIS только проверенный EXE и файлы лицензии."""
+
 import hashlib
 import io
 import mmap
@@ -11,6 +12,7 @@ from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
 from app import __version__
+from app.build_info import TARGET
 
 # Данные nsis-3.13.zip из @nsis/release-data 0.2.0, поле artifacts.zip.
 NSIS_URL = "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
@@ -22,8 +24,10 @@ ROOT = Path(__file__).resolve().parent
 
 def unpack_compiler(data, folder):
     if len(data) != NSIS_SIZE or hashlib.sha256(data).hexdigest() != NSIS_SHA256:
-        raise RuntimeError("The NSIS download failed verification. No downloaded code was run. "
-                           "Install NSIS 3 from https://nsis.sourceforge.io/Download and retry.")
+        raise RuntimeError(
+            "The NSIS download failed verification. No downloaded code was run. "
+            "Install NSIS 3 from https://nsis.sourceforge.io/Download and retry."
+        )
     try:
         with ZipFile(io.BytesIO(data)) as archive:
             archive.extractall(folder)
@@ -58,17 +62,21 @@ def compiler_path(workspace):
             if candidate.is_file():
                 return candidate
     if os.environ.get("TEXTEDITOR_OFFLINE") == "1":
-        raise RuntimeError("Missing installer/nsis-3.13.zip. Extract the complete offline package or install NSIS 3.")
+        raise RuntimeError(
+            "Missing installer/nsis-3.13.zip. Extract the complete offline package or install NSIS 3."
+        )
     print("Downloading portable NSIS 3.13 from SourceForge for this build only...", flush=True)
     try:
-        with urlopen(Request(NSIS_URL, headers={"User-Agent": "TextEditor-Build/4.3"}),
-                     timeout=45) as response:
+        with urlopen(
+            Request(NSIS_URL, headers={"User-Agent": f"TextEditor-Build/{__version__}"}), timeout=45
+        ) as response:
             if not response.geturl().lower().startswith("https://"):
                 raise OSError("The mirror did not use HTTPS")
             data = response.read(NSIS_SIZE + 1)
     except OSError as exc:
-        raise RuntimeError("NSIS download failed. Install NSIS 3 from "
-                           "https://nsis.sourceforge.io/Download and retry.") from exc
+        raise RuntimeError(
+            "NSIS download failed. Install NSIS 3 from https://nsis.sourceforge.io/Download and retry."
+        ) from exc
     return unpack_compiler(data, workspace / "nsis-tool")
 
 
@@ -80,8 +88,7 @@ def check_pe(path, *, app=False):
             raise RuntimeError(f"Invalid Windows executable: {path.name}")
         f.seek(struct.unpack_from("<I", header, 60)[0])
         signature = f.read(6)
-    if (len(signature) != 6 or signature[:4] != b"PE\x00\x00"
-            or (app and signature[4:] != b"\x64\x86")):
+    if len(signature) != 6 or signature[:4] != b"PE\x00\x00" or (app and signature[4:] != b"\x64\x86"):
         raise RuntimeError(f"Unexpected PE format or architecture: {path.name}")
 
 
@@ -90,12 +97,27 @@ def compile_installer(exe, workspace, compiler):
     stage = workspace / "setup"
     stage.mkdir()
     shutil.copyfile(exe, stage / "TextEditor.exe")
-    for name in ("LICENSE.txt", "NOTICE.txt", "installer/TextEditor.nsi"):
+    for name in (
+        "LICENSE.txt",
+        "NOTICE.txt",
+        "COPYING",
+        "COPYING.LESSER",
+        "THIRD_PARTY.md",
+        "installer/TextEditor.nsi",
+    ):
         shutil.copyfile(ROOT / name, stage / Path(name).name)
     numeric = ".".join((__version__.split(".") + ["0"] * 4)[:4])
     prefix = "/" if os.name == "nt" else "-"
-    cmd = [str(compiler), prefix + "V3", prefix + "INPUTCHARSET", "UTF8",
-           prefix + "DAPPVERSION=" + __version__, prefix + "DVERSION4=" + numeric, "TextEditor.nsi"]
+    cmd = [
+        str(compiler),
+        prefix + "V3",
+        prefix + "INPUTCHARSET",
+        "UTF8",
+        prefix + "DEDITION=" + ("Open Source" if TARGET == "open" else TARGET.title()),
+        prefix + "DAPPVERSION=" + __version__,
+        prefix + "DVERSION4=" + numeric,
+        "TextEditor.nsi",
+    ]
     env = os.environ.copy()
     if os.name == "nt":
         # Не использовать заголовки и плагины другой установки NSIS.

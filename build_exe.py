@@ -2,12 +2,14 @@
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app import __version__
+from app.build_info import TARGET
 from windows_installer import compile_installer, compiler_path, SETUP_NAME
 
 ROOT = Path(__file__).resolve().parent
@@ -15,6 +17,17 @@ ROOT = Path(__file__).resolve().parent
 
 def run(args, *, timeout=None):
     subprocess.run([str(x) for x in args], cwd=ROOT, check=True, timeout=timeout)
+
+
+def authenticode(path):
+    cert = os.environ.get("TEXTEDITOR_CERT_SHA1", "").strip()
+    if not cert:
+        return
+    if sys.platform != "win32" or not re.fullmatch("[0-9a-fA-F]{40}", cert):
+        raise ValueError("Windows certificate thumbprint must have 40 hex digits")
+    tool = os.environ.get("TEXTEDITOR_SIGNTOOL", "signtool.exe")
+    run([tool, "sign", "/sha1", cert, "/fd", "SHA256", path], timeout=180)
+    run([tool, "verify", "/pa", path], timeout=60)
 
 
 def make_version_file(path):
@@ -28,7 +41,7 @@ def make_version_file(path):
         StringStruct('FileVersion', '{__version__}'),
         StringStruct('InternalName', 'TextEditor'),
         StringStruct('OriginalFilename', 'TextEditor.exe'),
-        StringStruct('ProductName', 'TextEditor'),
+        StringStruct('ProductName', 'TextEditor {TARGET.title()}'),
         StringStruct('ProductVersion', '{__version__}')])]),
         VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """
@@ -110,6 +123,14 @@ def build(native=False, installer=False):
             "--add-data",
             f"{translation}:translations",
         ]
+        for filename in ("COPYING", "COPYING.LESSER", "THIRD_PARTY.md"):
+            cmd.extend(["--add-data", f"{ROOT / filename}:."])
+        if TARGET != "full":
+            for name in ("full", "stream"):
+                cmd.extend(["--exclude-module", "app.v5." + name])
+        if TARGET == "open":
+            for name in ("projects", "code", "edit"):
+                cmd.extend(["--exclude-module", "app.v5." + name])
         if windows:
             version_file = workspace / "version.txt"
             make_version_file(version_file)
@@ -121,6 +142,8 @@ def build(native=False, installer=False):
         candidate = out / binary
         if not candidate.is_file() or not candidate.stat().st_size:
             raise RuntimeError(f"Build did not produce a new {binary}.")
+        if windows:
+            authenticode(candidate)
         run([candidate, "--smoke-test"], timeout=120)
         target = ROOT / "dist" / binary
         target.parent.mkdir(exist_ok=True)
@@ -130,6 +153,7 @@ def build(native=False, installer=False):
             # Если NSIS недоступен, собранный и проверенный редактор всё равно остаётся в dist.
             compiler = compiler_path(workspace)
             setup = compile_installer(target, workspace, compiler)
+            authenticode(setup)
             os.replace(setup, target.parent / SETUP_NAME)
             print(f"OK - Windows installer - dist/{SETUP_NAME}", flush=True)
         if signing:
